@@ -1,0 +1,110 @@
+name: Build Resolume Slides (Windows & macOS)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  PDFJS_VERSION: "4.4.168"
+
+jobs:
+  build-windows:
+    name: Windows (x64 .dll)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download offline PDF.js bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path web/vendor | Out-Null
+          Invoke-WebRequest "https://cdn.jsdelivr.net/npm/pdfjs-dist@${{ env.PDFJS_VERSION }}/build/pdf.min.mjs" -OutFile "web/vendor/pdf.min.mjs"
+          Invoke-WebRequest "https://cdn.jsdelivr.net/npm/pdfjs-dist@${{ env.PDFJS_VERSION }}/build/pdf.worker.min.mjs" -OutFile "web/vendor/pdf.worker.min.mjs"
+
+      - name: Install static GLEW via vcpkg
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install glew:x64-windows-static-md
+
+      - name: Configure CMake (Windows x64)
+        shell: pwsh
+        run: |
+          cmake -B build -A x64 `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows-static-md `
+            -DGLEW_USE_STATIC_LIBS=ON
+
+      - name: Build Release
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Verify DLL exports (plugMain) and static GLEW
+        shell: pwsh
+        run: |
+          $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC" -Recurse -Filter "dumpbin.exe" | Where-Object { $_.FullName -match 'Hostx64\\x64' } | Select-Object -First 1 -ExpandProperty FullName
+          & $dumpbin /EXPORTS build\Release\ResolumeSlides.dll | Tee-Object -Variable exports
+          if (-not ($exports -match '\bplugMain\b')) { throw "plugMain export not found!" }
+          & $dumpbin /DEPENDENTS build\Release\ResolumeSlides.dll | Tee-Object -Variable deps
+          if ($deps -match 'glew32\.dll') { throw "Unexpected dynamic glew32.dll dependency!" }
+
+      - name: Package Windows artifact
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/windows | Out-Null
+          Copy-Item build/Release/ResolumeSlides.dll dist/windows/ResolumeSlides.dll
+
+      - name: Upload Windows .dll artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ResolumeSlides-Windows-x64
+          path: dist/windows/ResolumeSlides.dll
+
+  build-macos:
+    name: macOS (Universal arm64 + x86_64 .bundle)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download offline PDF.js bundle
+        run: |
+          mkdir -p web/vendor
+          curl -fsSL "https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs" -o web/vendor/pdf.min.mjs
+          curl -fsSL "https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs" -o web/vendor/pdf.worker.min.mjs
+
+      - name: Configure CMake (macOS Universal)
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build Release
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Ad-hoc sign .bundle (required for Apple Silicon)
+        run: |
+          codesign --force --deep --sign - build/ResolumeSlides.bundle
+          codesign --verify --verbose build/ResolumeSlides.bundle
+
+      - name: Verify Universal binary and plugMain export
+        run: |
+          lipo -info build/ResolumeSlides.bundle/Contents/MacOS/ResolumeSlides
+          nm -gU build/ResolumeSlides.bundle/Contents/MacOS/ResolumeSlides | grep plugMain
+
+      - name: Package macOS .bundle zip
+        run: |
+          mkdir -p dist/macos
+          ditto -c -k --keepParent build/ResolumeSlides.bundle dist/macos/ResolumeSlides-macOS-Universal.zip
+
+      - name: Upload macOS .bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ResolumeSlides-macOS-Universal
+          path: dist/macos/ResolumeSlides-macOS-Universal.zip

@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resolume Slides — Painel de Controle</title>
+  <style>
+    :root {
+      --bg: #0c0d12;
+      --panel: #151722;
+      --panel-2: #1c1f2e;
+      --border: #2a2e42;
+      --text: #eef0f7;
+      --muted: #8f96b2;
+      --accent: #6366f1;
+      --accent-2: #22d3ee;
+      --live: #10b981;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      height: 100vh;
+      gap: 12px;
+      padding: 14px 18px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-right: auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #818cf8, #22d3ee);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .pill.online { color: var(--live); border-color: rgba(16, 185, 129, 0.35); }
+    .pill.offline { color: var(--danger); border-color: rgba(239, 68, 68, 0.45); }
+    .pill.blackout { background: rgba(239, 68, 68, 0.2); color: #fecaca; border-color: var(--danger); }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { border-color: #4b5275; background: #23273a; }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: #4f46e5; }
+    .btn.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .btn.danger.active { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    .stage-row {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.3fr) minmax(200px, 0.85fr) minmax(260px, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .stage-row { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .preview-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #050608;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .preview-box .placeholder {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .preview-box.is-blackout::after {
+      content: "BLACKOUT ATIVO";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(12, 13, 18, 0.78);
+      color: #fecaca;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      font-size: 16px;
+    }
+
+    .transport {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .transport .btn {
+      padding: 12px 8px;
+      font-size: 13px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    select, input[type="text"], input[type="range"] {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    input[type="range"] {
+      padding: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .folder-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .deck-section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(99, 102, 241, 0.04);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent-2);
+      background: rgba(34, 211, 238, 0.10);
+    }
+
+    .dropzone-info {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .dropzone-info b { color: var(--text); }
+
+    .dropzone-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: var(--panel-2);
+      border-radius: 999px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-bar.visible { display: block; }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.15s ease;
+    }
+
+    .slides-grid {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      align-content: start;
+      padding-right: 4px;
+    }
+
+    .slide-card {
+      position: relative;
+      background: var(--panel-2);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.12s ease, transform 0.1s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide-card:hover { border-color: #5b638f; }
+    .slide-card.active {
+      border-color: var(--live);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+    }
+
+    .slide-thumb {
+      aspect-ratio: 16 / 9;
+      background: #06070a;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .slide-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .slide-num {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .slide-live-tag {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      background: var(--live);
+      color: #032217;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 5px;
+      letter-spacing: 0.06em;
+    }
+
+    .slide-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 6px 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .slide-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .mini-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .mini-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+    .mini-btn.del:hover { color: var(--danger); }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #1e2235;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>RESOLUME SLIDES</h1>
+        <span id="connPill" class="pill online">Conectado</span>
+        <span id="counterPill" class="pill">0 / 0</span>
+        <span id="blackoutPill" class="pill blackout" style="display:none">BLACKOUT</span>
+      </div>
+      <span class="pill" title="Atalhos de teclado e passador de slides">Teclas: ← → / Espaço / PageUp / PageDown / B</span>
+    </header>
+
+    <section class="stage-row">
+      <div class="card">
+        <div class="card-title">
+          <span>No Ar (Resolume)</span>
+          <span id="liveName">—</span>
+        </div>
+        <div id="liveBox" class="preview-box">
+          <div class="placeholder">Arraste um PDF ou imagens abaixo para começar</div>
+        </div>
+        <div class="transport">
+          <button class="btn" id="btnPrev">← Anterior</button>
+          <button class="btn primary" id="btnNext">Próximo →</button>
+          <button class="btn" id="btnFirst">⏮ Início</button>
+          <button class="btn danger" id="btnBlackout">Blackout (B)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Próximo Slide</span>
+          <span id="nextName">—</span>
+        </div>
+        <div id="nextBox" class="preview-box">
+          <div class="placeholder">Fim da apresentação</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Transição &amp; Enquadramento</span>
+          <span id="pdfModeBadge">PDF.js</span>
+        </div>
+        <div class="controls-grid">
+          <div class="field">
+            <label for="selTransition">Transição</label>
+            <select id="selTransition">
+              <option value="0">Corte Seco (Cut)</option>
+              <option value="1" selected>Crossfade</option>
+              <option value="2">Slide Esquerda</option>
+              <option value="3">Slide Direita</option>
+              <option value="4">Zoom Fade</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="selScale">Proporção</label>
+            <select id="selScale">
+              <option value="0" selected>Ajustar (Fit)</option>
+              <option value="1">Preencher (Fill)</option>
+              <option value="2">Esticar (Stretch)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="rngDuration">Duração da Transição: <span id="lblDuration">0.45s</span></label>
+          <input id="rngDuration" type="range" min="0" max="3" step="0.05" value="0.45">
+        </div>
+
+        <div class="field">
+          <label for="txtFolder">Ou carregar pasta local de imagens</label>
+          <div class="folder-row">
+            <input id="txtFolder" type="text" placeholder="Ex: C:\Shows\Slides ou /Users/dj/Slides">
+            <button class="btn" id="btnLoadFolder">Carregar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="deck-section">
+      <div id="dropzone" class="dropzone">
+        <div class="dropzone-info">
+          <b>Arraste arquivos PDF ou Imagens (PNG, JPG, WebP)</b> para cá — ou clique para escolher.
+        </div>
+        <div class="dropzone-actions">
+          <select id="selPdfWidth" style="width:auto" title="Resolução de renderização de PDF">
+            <option value="1280">PDF: 1280px (HD)</option>
+            <option value="1920" selected>PDF: 1920px (Full HD)</option>
+            <option value="2560">PDF: 2560px (QHD)</option>
+          </select>
+          <button class="btn primary" id="btnPickFiles">+ Adicionar PDF / Imagens</button>
+          <button class="btn danger" id="btnClear">Limpar Tudo</button>
+          <input id="fileInput" type="file" accept=".pdf,image/*" multiple hidden>
+        </div>
+      </div>
+
+      <div id="progressBar" class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <div id="slidesGrid" class="slides-grid"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    let state = {
+      currentIndex: -1,
+      totalSlides: 0,
+      blackout: false,
+      transitionType: 1,
+      transitionDuration: 0.45,
+      scaleMode: 0,
+      slides: [],
+      offlinePdfJs: false
+    };
+
+    let pdfjsLib = null;
+    let isImporting = false;
+    let lastGridSignature = "";
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    async function ensurePdfJs() {
+      if (pdfjsLib) return pdfjsLib;
+      // 1. Try offline PDF.js embedded inside the plugin binary first
+      try {
+        const mod = await import("/vendor/pdf.min.mjs");
+        mod.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
+        pdfjsLib = mod;
+        $("pdfModeBadge").textContent = "PDF.js Offline";
+        return pdfjsLib;
+      } catch (_) {
+        // 2. Fallback to CDN only if built without bundled PDF.js
+        const cdnVersion = "4.4.168";
+        const mod = await import(`https://cdn.jsdelivr.net/npm/pdfjs-dist@${cdnVersion}/build/pdf.min.mjs`);
+        mod.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${cdnVersion}/build/pdf.worker.min.mjs`;
+        pdfjsLib = mod;
+        $("pdfModeBadge").textContent = "PDF.js CDN";
+        return pdfjsLib;
+      }
+    }
+
+    async function apiControl(payload) {
+      const res = await fetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        applyState(await res.json());
+      }
+    }
+
+    async function fetchState() {
+      try {
+        const res = await fetch("/api/state", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        $("connPill").textContent = `Conectado :${data.port}`;
+        $("connPill").className = "pill online";
+        applyState(data);
+      } catch (_) {
+        $("connPill").textContent = "Sem conexão com o Resolume";
+        $("connPill").className = "pill offline";
+      }
+    }
+
+    function applyState(next) {
+      state = next;
+      const cur = state.currentIndex;
+      const total = state.totalSlides;
+
+      $("counterPill").textContent = total > 0 ? `${cur + 1} / ${total}` : "0 / 0";
+      $("blackoutPill").style.display = state.blackout ? "inline-flex" : "none";
+      $("btnBlackout").classList.toggle("active", state.blackout);
+      $("liveBox").classList.toggle("is-blackout", state.blackout);
+
+      if (document.activeElement !== $("selTransition")) {
+        $("selTransition").value = String(state.transitionType);
+      }
+      if (document.activeElement !== $("selScale")) {
+        $("selScale").value = String(state.scaleMode);
+      }
+      if (document.activeElement !== $("rngDuration")) {
+        $("rngDuration").value = String(Number(state.transitionDuration).toFixed(2));
+        $("lblDuration").textContent = `${Number(state.transitionDuration).toFixed(2)}s`;
+      }
+
+      $("pdfModeBadge").textContent = state.offlinePdfJs ? "PDF.js Offline" : "PDF.js Online";
+
+      // Update Live preview
+      const liveSlide = cur >= 0 && cur < total ? state.slides[cur] : null;
+      const nextSlide = cur >= 0 && cur + 1 < total ? state.slides[cur + 1] : null;
+
+      updatePreview($("liveBox"), $("liveName"), liveSlide, "Arraste um PDF ou imagens abaixo para começar");
+      updatePreview($("nextBox"), $("nextName"), nextSlide, "Fim da apresentação");
+
+      // Re-render slide grid only if list or active index changed
+      const sig = `${cur}|` + state.slides.map((s) => `${s.id}:${s.name}`).join(",");
+      if (sig !== lastGridSignature) {
+        lastGridSignature = sig;
+        renderGrid();
+      }
+    }
+
+    function updatePreview(boxEl, labelEl, slide, emptyMsg) {
+      if (!slide) {
+        labelEl.textContent = "—";
+        if (boxEl.dataset.slideId !== "") {
+          boxEl.dataset.slideId = "";
+          boxEl.innerHTML = `<div class="placeholder">${emptyMsg}</div>`;
+        }
+        return;
+      }
+      labelEl.textContent = slide.name;
+      if (boxEl.dataset.slideId !== String(slide.id)) {
+        boxEl.dataset.slideId = String(slide.id);
+        boxEl.innerHTML = `<img src="/api/slide/${slide.id}" alt="">`;
+      }
+    }
+
+    function renderGrid() {
+      const grid = $("slidesGrid");
+      grid.innerHTML = "";
+      state.slides.forEach((s, idx) => {
+        const card = document.createElement("div");
+        card.className = "slide-card" + (idx === state.currentIndex ? " active" : "");
+        card.draggable = true;
+        card.dataset.index = String(idx);
+
+        card.innerHTML = `
+          <div class="slide-thumb">
+            <img src="/api/slide/${s.id}" loading="lazy" alt="">
+            <span class="slide-num">${idx + 1}</span>
+            ${idx === state.currentIndex ? '<span class="slide-live-tag">NO AR</span>' : ""}
+          </div>
+          <div class="slide-footer">
+            <span class="slide-name" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</span>
+            <button class="mini-btn del" title="Remover slide">✕</button>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          if (e.target.closest(".del")) return;
+          apiControl({ action: "goto", index: idx });
+        });
+
+        card.querySelector(".del").addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const res = await fetch(`/api/slide/${s.id}`, { method: "DELETE" });
+          if (res.ok) applyState(await res.json());
+        });
+
+        card.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("text/plain", String(idx));
+        });
+        card.addEventListener("dragover", (e) => e.preventDefault());
+        card.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          const from = Number(e.dataTransfer.getData("text/plain"));
+          const to = idx;
+          if (!Number.isNaN(from) && from !== to) {
+            const res = await fetch("/api/slides/move", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ from, to })
+            });
+            if (res.ok) applyState(await res.json());
+          }
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function uploadBlob(name, blob, mimeType) {
+      const qs = new URLSearchParams({ name, mime: mimeType });
+      const res = await fetch(`/api/slides/upload?${qs.toString()}`, {
+        method: "POST",
+        headers: { "Content-Type": mimeType },
+        body: blob
+      });
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`Falha ao enviar ${name}: ${err}`);
+      }
+    }
+
+    async function convertImageToPngIfNeeded(file) {
+      const t = (file.type || "").toLowerCase();
+      if (t === "image/png" || t === "image/jpeg" || t === "image/bmp") {
+        return { blob: file, mime: t };
+      }
+      // Convert WebP / SVG / AVIF / GIF to PNG via Canvas so stb_image always decodes it
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      return { blob, mime: "image/png" };
+    }
+
+    async function importPdfFile(file, onProgress) {
+      const lib = await ensurePdfJs();
+      const data = await file.arrayBuffer();
+      const pdf = await lib.getDocument({ data }).promise;
+      const targetWidth = Number($("selPdfWidth").value) || 1920;
+      const baseName = file.name.replace(/\.pdf$/i, "");
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const unscaled = page.getViewport({ scale: 1 });
+        const scale = Math.max(0.5, Math.min(4.0, targetWidth / unscaled.width));
+        const viewport = page.getViewport({ scale });
+
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+        const slideName = `${baseName} - ${String(pageNum).padStart(2, "0")}`;
+        await uploadBlob(slideName, blob, "image/jpeg");
+        onProgress(pageNum / pdf.numPages);
+      }
+      return pdf.numPages;
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length || isImporting) return;
+
+      // Sort filenames naturally
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+
+      isImporting = true;
+      const bar = $("progressBar");
+      const fill = $("progressFill");
+      bar.classList.add("visible");
+      fill.style.width = "5%";
+
+      let addedCount = 0;
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+          if (isPdf) {
+            showToast(`Renderizando PDF: ${file.name}...`);
+            const pages = await importPdfFile(file, (p) => {
+              const overall = ((i + p) / files.length) * 100;
+              fill.style.width = `${Math.max(5, Math.round(overall))}%`;
+            });
+            addedCount += pages;
+          } else if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|bmp)$/i.test(file.name)) {
+            const { blob, mime } = await convertImageToPngIfNeeded(file);
+            await uploadBlob(file.name, blob, mime);
+            addedCount += 1;
+            fill.style.width = `${Math.round(((i + 1) / files.length) * 100)}%`;
+          }
+        }
+        await fetchState();
+        showToast(`${addedCount} slide(s) adicionado(s) com sucesso!`);
+      } catch (err) {
+        console.error(err);
+        showToast(`Erro ao importar: ${err.message}`);
+      } finally {
+        isImporting = false;
+        setTimeout(() => {
+          bar.classList.remove("visible");
+          fill.style.width = "0%";
+        }, 400);
+      }
+    }
+
+    // Event bindings
+    $("btnPrev").addEventListener("click", () => apiControl({ action: "prev" }));
+    $("btnNext").addEventListener("click", () => apiControl({ action: "next" }));
+    $("btnFirst").addEventListener("click", () => apiControl({ action: "first" }));
+    $("btnBlackout").addEventListener("click", () => apiControl({ action: "toggleBlackout" }));
+
+    $("selTransition").addEventListener("change", (e) => {
+      apiControl({ transitionType: Number(e.target.value) });
+    });
+    $("selScale").addEventListener("change", (e) => {
+      apiControl({ scaleMode: Number(e.target.value) });
+    });
+    $("rngDuration").addEventListener("input", (e) => {
+      $("lblDuration").textContent = `${Number(e.target.value).toFixed(2)}s`;
+    });
+    $("rngDuration").addEventListener("change", (e) => {
+      apiControl({ transitionDuration: Number(e.target.value) });
+    });
+
+    $("btnLoadFolder").addEventListener("click", async () => {
+      const path = $("txtFolder").value.trim();
+      if (!path) return;
+      const res = await fetch("/api/slides/load-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path })
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        applyState(data);
+        showToast(`Carregados ${data.totalSlides} slides da pasta!`);
+      } else {
+        showToast(data.error || "Não foi possível carregar a pasta");
+      }
+    });
+
+    $("btnPickFiles").addEventListener("click", () => $("fileInput").click());
+    $("fileInput").addEventListener("change", (e) => {
+      handleFiles(e.target.files);
+      e.target.value = "";
+    });
+
+    $("btnClear").addEventListener("click", async () => {
+      const res = await fetch("/api/slides/clear", { method: "POST" });
+      if (res.ok) {
+        applyState(await res.json());
+        showToast("Apresentação limpa.");
+      }
+    });
+
+    const dz = $("dropzone");
+    ["dragenter", "dragover"].forEach((ev) => {
+      dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.classList.add("dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((ev) => {
+      dz.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+      });
+    });
+    dz.addEventListener("drop", (e) => {
+      if (e.dataTransfer?.files?.length) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    // Keyboard & USB Clicker navigation
+    window.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") {
+        return;
+      }
+      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+        e.preventDefault();
+        apiControl({ action: "next" });
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        apiControl({ action: "prev" });
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        apiControl({ action: "first" });
+      } else if (e.key === "b" || e.key === "B" || e.key === ".") {
+        e.preventDefault();
+        apiControl({ action: "toggleBlackout" });
+      }
+    });
+
+    fetchState();
+    setInterval(fetchState, 350);
+  </script>
+</body>
+</html>

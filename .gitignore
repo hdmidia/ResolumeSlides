@@ -1,0 +1,7 @@
+build/
+dist/
+web/vendor/
+.DS_Store
+*.user
+*.suo
+*.log
