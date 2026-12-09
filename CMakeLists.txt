@@ -65,6 +65,8 @@ FetchContent_MakeAvailable(ffgl httplib nlohmann_json stb)
 # Ensure static GLEW macro is applied when building static GLEW on Windows
 if(WIN32 AND GLEW_USE_STATIC_LIBS)
     target_compile_definitions(ffgl-sdk PUBLIC GLEW_STATIC)
+elseif(APPLE)
+    target_compile_definitions(ffgl-sdk PRIVATE GL_SILENCE_DEPRECATION)
 endif()
 
 # Embed web/index.html (+ optional offline PDF.js in web/vendor/) into C++ header

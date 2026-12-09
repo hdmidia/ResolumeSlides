@@ -142,7 +142,7 @@ struct HttpServer::Impl {
 
             if (id == 0) {
                 res.status = 422;
-                res.set_content(R"({"ok":false,"error":"Failed to decode image (use PNG or JPEG)"})", "application/json");
+                res.set_content(R"json({"ok":false,"error":"Failed to decode image (use PNG or JPEG)"})json", "application/json");
                 return;
             }
 
