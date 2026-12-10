@@ -54,33 +54,47 @@ struct GlobalClicker::Impl {
     inline static thread_local Impl* tlsWinClicker = nullptr;
 
     static LRESULT CALLBACK lowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lParam) {
-        if (nCode == HC_ACTION && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) && tlsWinClicker != nullptr) {
-            const auto* kbd = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lParam);
-            if (kbd != nullptr) {
-                const bool ctrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
-                const bool alt = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
-                const bool win = ((GetAsyncKeyState(VK_LWIN) & 0x8000) != 0) ||
-                                 ((GetAsyncKeyState(VK_RWIN) & 0x8000) != 0);
-                const bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+        if (nCode == HC_ACTION && tlsWinClicker != nullptr) {
+            const bool isKeyDown = (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN);
+            const bool isKeyUp = (wParam == WM_KEYUP || wParam == WM_SYSKEYUP);
+            if (isKeyDown || isKeyUp) {
+                const auto* kbd = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lParam);
+                if (kbd != nullptr) {
+                    const bool ctrl = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+                    const bool alt = (GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
+                    const bool win = ((GetAsyncKeyState(VK_LWIN) & 0x8000) != 0) ||
+                                     ((GetAsyncKeyState(VK_RWIN) & 0x8000) != 0);
+                    const bool shift = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 
-                if (!ctrl && !alt && !win) {
-                    switch (kbd->vkCode) {
-                    case VK_NEXT:  // PageDown
-                    case VK_RIGHT: // Right Arrow
-                        tlsWinClicker->triggerNext();
-                        break;
-                    case VK_PRIOR: // PageUp
-                    case VK_LEFT:  // Left Arrow
-                        tlsWinClicker->triggerPrev();
-                        break;
-                    case 'B':
-                    case VK_OEM_PERIOD:
-                        if (!shift) {
-                            tlsWinClicker->triggerBlackout();
+                    if (!ctrl && !alt && !win) {
+                        bool handled = false;
+                        switch (kbd->vkCode) {
+                        case VK_NEXT:  // PageDown
+                        case VK_RIGHT: // Right Arrow
+                            if (isKeyDown) tlsWinClicker->triggerNext();
+                            handled = true;
+                            break;
+                        case VK_PRIOR: // PageUp
+                        case VK_LEFT:  // Left Arrow
+                            if (isKeyDown) tlsWinClicker->triggerPrev();
+                            handled = true;
+                            break;
+                        case 'B':
+                        case VK_OEM_PERIOD:
+                            if (!shift) {
+                                if (isKeyDown) tlsWinClicker->triggerBlackout();
+                                handled = true;
+                            }
+                            break;
+                        default:
+                            break;
                         }
-                        break;
-                    default:
-                        break;
+
+                        // Consume clicker keystrokes while Global Capture is active so the OS / host
+                        // does not play an unhandled-key alert beep or type into unfocused windows.
+                        if (handled) {
+                            return 1;
+                        }
                     }
                 }
             }
@@ -90,6 +104,7 @@ struct GlobalClicker::Impl {
 #elif defined(__APPLE__)
     CFRunLoopRef runLoop = nullptr;
     CFMachPortRef eventTap = nullptr;
+    bool canConsumeEvents = false;
 
     static CGEventRef macEventTapCallback(CGEventTapProxy /*proxy*/,
                                           CGEventType type,
@@ -105,11 +120,9 @@ struct GlobalClicker::Impl {
             return event;
         }
 
-        if (type == kCGEventKeyDown && event != nullptr) {
+        if ((type == kCGEventKeyDown || type == kCGEventKeyUp) && event != nullptr) {
+            const bool isKeyDown = (type == kCGEventKeyDown);
             const int64_t isAutoRepeat = CGEventGetIntegerValueField(event, kCGKeyboardEventAutorepeat);
-            if (isAutoRepeat != 0) {
-                return event;
-            }
 
             const CGEventFlags flags = CGEventGetFlags(event);
             const bool hasCmdCtrlAlt = (flags & (kCGEventFlagMaskCommand |
@@ -120,23 +133,32 @@ struct GlobalClicker::Impl {
             if (!hasCmdCtrlAlt) {
                 const CGKeyCode keyCode = static_cast<CGKeyCode>(
                     CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode));
+                bool handled = false;
                 switch (keyCode) {
                 case kMacKeyPageDown:
                 case kMacKeyRightArrow:
-                    self->triggerNext();
+                    if (isKeyDown && isAutoRepeat == 0) self->triggerNext();
+                    handled = true;
                     break;
                 case kMacKeyPageUp:
                 case kMacKeyLeftArrow:
-                    self->triggerPrev();
+                    if (isKeyDown && isAutoRepeat == 0) self->triggerPrev();
+                    handled = true;
                     break;
                 case kMacKeyB:
                 case kMacKeyPeriod:
                     if (!hasShift) {
-                        self->triggerBlackout();
+                        if (isKeyDown && isAutoRepeat == 0) self->triggerBlackout();
+                        handled = true;
                     }
                     break;
                 default:
                     break;
+                }
+
+                // Consume the event when running an active tap to prevent the macOS alert "bonk" sound.
+                if (handled && self->canConsumeEvents) {
+                    return nullptr;
                 }
             }
         }
@@ -220,7 +242,6 @@ bool GlobalClicker::setEnabled(bool enable) {
         }
     }
 
-    // Ensure any previous thread is completely cleaned up first
     impl_->stopInternal();
 
     std::promise<bool> readyPromise;
@@ -228,7 +249,6 @@ bool GlobalClicker::setEnabled(bool enable) {
 
 #if defined(_WIN32)
     impl_->worker = std::thread([this, ready = std::move(readyPromise)]() mutable {
-        // Force creation of a Win32 message queue before signaling thread ID
         MSG msg{};
         PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
         impl_->workerThreadId.store(GetCurrentThreadId());
@@ -255,7 +275,7 @@ bool GlobalClicker::setEnabled(bool enable) {
             impl_->enabled = true;
             impl_->active = true;
             impl_->permissionRequired = false;
-            impl_->message = "Ativo (PageDown/→, PageUp/←, B/.)";
+            impl_->message = "Ativo e silencioso (PageDown/→, PageUp/←, B/.)";
         }
         ready.set_value(true);
 
@@ -271,14 +291,30 @@ bool GlobalClicker::setEnabled(bool enable) {
     });
 #elif defined(__APPLE__)
     impl_->worker = std::thread([this, ready = std::move(readyPromise)]() mutable {
-        const CGEventMask mask = CGEventMaskBit(kCGEventKeyDown);
+        const CGEventMask mask = CGEventMaskBit(kCGEventKeyDown) | CGEventMaskBit(kCGEventKeyUp);
+
+        // Prefer active tap (kCGEventTapOptionDefault) so we can consume clicker keystrokes
+        // and prevent macOS from playing its unhandled-key alert beep ("bonk").
+        bool canConsume = true;
         CFMachPortRef tap = CGEventTapCreate(
             kCGSessionEventTap,
             kCGHeadInsertEventTap,
-            kCGEventTapOptionListenOnly,
+            kCGEventTapOptionDefault,
             mask,
             &Impl::macEventTapCallback,
             impl_.get());
+
+        // Fallback to listen-only if only Input Monitoring (not Accessibility) was granted.
+        if (!tap) {
+            canConsume = false;
+            tap = CGEventTapCreate(
+                kCGSessionEventTap,
+                kCGHeadInsertEventTap,
+                kCGEventTapOptionListenOnly,
+                mask,
+                &Impl::macEventTapCallback,
+                impl_.get());
+        }
 
         if (!tap) {
             {
@@ -288,7 +324,7 @@ bool GlobalClicker::setEnabled(bool enable) {
                 impl_->permissionRequired = true;
                 impl_->message =
                     "Permissao necessaria no macOS: Ajustes do Sistema -> Privacidade e Seguranca -> "
-                    "Monitoramento de Entrada / Acessibilidade -> autorize o Resolume.";
+                    "Acessibilidade -> autorize o Resolume.";
             }
             ready.set_value(false);
             return;
@@ -302,10 +338,13 @@ bool GlobalClicker::setEnabled(bool enable) {
             std::lock_guard<std::mutex> lock(impl_->stateMutex);
             impl_->eventTap = tap;
             impl_->runLoop = rl;
+            impl_->canConsumeEvents = canConsume;
             impl_->enabled = true;
             impl_->active = true;
             impl_->permissionRequired = false;
-            impl_->message = "Ativo (PageDown/→, PageUp/←, B/.)";
+            impl_->message = canConsume
+                ? "Ativo e silencioso (PageDown/→, PageUp/←, B/.)"
+                : "Ativo em modo escuta (autorize Resolume em Acessibilidade para silenciar o bipe do macOS)";
         }
 
         CFRunLoopAddSource(rl, source, kCFRunLoopCommonModes);
@@ -323,6 +362,7 @@ bool GlobalClicker::setEnabled(bool enable) {
         {
             std::lock_guard<std::mutex> lock(impl_->stateMutex);
             impl_->eventTap = nullptr;
+            impl_->canConsumeEvents = false;
             if (impl_->runLoop != nullptr) {
                 CFRelease(impl_->runLoop);
                 impl_->runLoop = nullptr;
