@@ -5,7 +5,9 @@ Plugin **Source FFGL 2.1+** multiplataforma (Windows `.dll` e macOS `.bundle` Un
 ## Recursos
 
 - **100% multiplataforma:** mesmo código C++17 + OpenGL 4.1 Core para **Windows (x64 `.dll`)** e **macOS Universal (`arm64` + `x86_64` `.bundle`)**.
+- **Importação direta de PowerPoint (`.pptx`/`.ppt`):** conversão automática nos bastidores usando **Microsoft PowerPoint** ou **LibreOffice** (Windows) e **LibreOffice**, **Keynote** ou **PowerPoint** (macOS), renderizando os slides via PDF.js offline.
 - **PDF offline no painel web:** renderização de páginas PDF via **PDF.js embutido no próprio plugin** (funciona em shows mesmo sem internet) + suporte a PNG, JPG, WebP e BMP.
+- **Captura Global do Passador (ON/OFF):** botão no painel web e parâmetro **`Global Clicker`** no Resolume para o passador USB (`PageDown/→`, `PageUp/←`, `B/.`) funcionar mesmo quando o painel web não está em foco. *(No macOS, autorize o Resolume em `Ajustes do Sistema → Privacidade e Segurança → Monitoramento de Entrada / Acessibilidade`.)*
 - **Carregamento direto por pasta:** também aceita colar o caminho de uma pasta local de imagens direto no parâmetro `Folder Path` do Resolume.
 - **Transições suaves na GPU:**
   - `Cut` (corte seco)

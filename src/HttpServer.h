@@ -1,5 +1,6 @@
 #pragma once
 
+#include "GlobalClicker.h"
 #include "SlideDeck.h"
 
 #include <memory>
@@ -8,7 +9,8 @@ namespace rslides {
 
 class HttpServer {
 public:
-    explicit HttpServer(std::shared_ptr<SlideDeck> deck);
+    HttpServer(std::shared_ptr<SlideDeck> deck,
+               std::shared_ptr<GlobalClicker> clicker);
     ~HttpServer();
 
     HttpServer(const HttpServer&) = delete;

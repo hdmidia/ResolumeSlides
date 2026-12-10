@@ -2,6 +2,7 @@
 
 #include <FFGLSDK.h>
 
+#include "GlobalClicker.h"
 #include "HttpServer.h"
 #include "SlideDeck.h"
 
@@ -34,9 +35,12 @@ private:
     void freeTextures();
 
     std::shared_ptr<rslides::SlideDeck> deck_;
+    std::shared_ptr<rslides::GlobalClicker> globalClicker_;
     std::unique_ptr<rslides::HttpServer> httpServer_;
 
     std::string folderPathParam_;
+    bool isGLInitialized_ = false;
+    bool globalClickerRequested_ = false;
     bool prevEventPressed_ = false;
     bool nextEventPressed_ = false;
     bool firstEventPressed_ = false;

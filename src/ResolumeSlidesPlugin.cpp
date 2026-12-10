@@ -20,7 +20,8 @@ enum ParamID : FFUInt32 {
     PT_TRANSITION,
     PT_TRANSITION_TIME,
     PT_SCALE_MODE,
-    PT_FOLDER_PATH
+    PT_FOLDER_PATH,
+    PT_GLOBAL_CLICKER
 };
 
 constexpr float kMaxTransitionSeconds = 3.0f;
@@ -32,9 +33,9 @@ static CFFGLPluginInfo PluginInfo(
     2,                                                   // FFGL API major version
     1,                                                   // FFGL API minor version
     1,                                                   // Plugin major version
-    0,                                                   // Plugin minor version
+    1,                                                   // Plugin minor version
     FF_SOURCE,                                           // Plugin type: Source
-    "Cross-platform PDF & Image Slide Presenter",        // Description
+    "Cross-platform PPTX, PDF & Image Slide Presenter",  // Description
     "ResolumeSlides - Windows & macOS FFGL 2.1 Source"   // About
 );
 
@@ -176,7 +177,8 @@ GLuint createEmptyTexture() {
 } // namespace
 
 ResolumeSlidesPlugin::ResolumeSlidesPlugin()
-    : deck_(std::make_shared<SlideDeck>()) {
+    : deck_(std::make_shared<SlideDeck>()),
+      globalClicker_(std::make_shared<GlobalClicker>(deck_)) {
     SetMinInputs(0);
     SetMaxInputs(0);
 
@@ -201,9 +203,13 @@ ResolumeSlidesPlugin::ResolumeSlidesPlugin()
     SetParamElementInfo(PT_SCALE_MODE, 2, "Stretch", 2.0f);
 
     SetParamInfo(PT_FOLDER_PATH, "Folder Path", FF_TYPE_TEXT, "");
+    SetParamInfof(PT_GLOBAL_CLICKER, "Global Clicker", FF_TYPE_BOOLEAN);
 }
 
 ResolumeSlidesPlugin::~ResolumeSlidesPlugin() {
+    if (globalClicker_) {
+        globalClicker_->setEnabled(false);
+    }
     if (httpServer_) {
         httpServer_->stop();
         httpServer_.reset();
@@ -247,8 +253,10 @@ FFResult ResolumeSlidesPlugin::InitGL(const FFGLViewportStruct* vp) {
     hasPrevClock_ = false;
     visibility_ = deck_->getBlackout() ? 0.0f : 1.0f;
 
+    isGLInitialized_ = true;
+
     // Start the embedded web control panel server only for live GL instances (not prototype).
-    httpServer_ = std::make_unique<HttpServer>(deck_);
+    httpServer_ = std::make_unique<HttpServer>(deck_, globalClicker_);
     const int boundPort = httpServer_->start(9876, 9920);
     deck_->setServerPort(boundPort);
     if (boundPort > 0) {
@@ -256,6 +264,10 @@ FFResult ResolumeSlidesPlugin::InitGL(const FFGLViewportStruct* vp) {
         FFGLLog::LogToHost(msg.c_str());
     } else {
         FFGLLog::LogToHost("ResolumeSlides: Warning - could not bind local HTTP server port (9876-9920)");
+    }
+
+    if (globalClickerRequested_ && globalClicker_) {
+        globalClicker_->setEnabled(true);
     }
 
     return CFFGLPlugin::InitGL(vp);
@@ -379,6 +391,10 @@ void ResolumeSlidesPlugin::freeTextures() {
 }
 
 FFResult ResolumeSlidesPlugin::DeInitGL() {
+    isGLInitialized_ = false;
+    if (globalClicker_) {
+        globalClicker_->setEnabled(false);
+    }
     if (httpServer_) {
         httpServer_->stop();
         httpServer_.reset();
@@ -459,6 +475,14 @@ FFResult ResolumeSlidesPlugin::SetFloatParameter(unsigned int index, float value
         deck_->setScaleMode(static_cast<ScaleMode>(idx));
         return FF_SUCCESS;
     }
+    case PT_GLOBAL_CLICKER: {
+        const bool enable = (value >= 0.5f);
+        globalClickerRequested_ = enable;
+        if (isGLInitialized_ && globalClicker_) {
+            globalClicker_->setEnabled(enable);
+        }
+        return FF_SUCCESS;
+    }
     default:
         return FF_FAIL;
     }
@@ -482,6 +506,11 @@ float ResolumeSlidesPlugin::GetFloatParameter(unsigned int index) {
         return std::max(0.0f, std::min(1.0f, deck_->getTransitionDuration() / kMaxTransitionSeconds));
     case PT_SCALE_MODE:
         return static_cast<float>(static_cast<int>(deck_->getScaleMode()));
+    case PT_GLOBAL_CLICKER:
+        if (isGLInitialized_ && globalClicker_) {
+            return globalClicker_->isEnabled() ? 1.0f : 0.0f;
+        }
+        return globalClickerRequested_ ? 1.0f : 0.0f;
     default:
         return 0.0f;
     }

@@ -1,5 +1,6 @@
 #include "HttpServer.h"
 #include "EmbeddedWebAssets.h"
+#include "PptxConverter.h"
 
 #include <httplib.h>
 #include <nlohmann/json.hpp>
@@ -17,9 +18,10 @@ namespace rslides {
 
 namespace {
 
-json buildStateJson(const SlideDeck& deck) {
+json buildStateJson(const SlideDeck& deck, const GlobalClicker* clicker) {
     const DeckStateSnapshot snap = deck.getStateSnapshot();
     const std::vector<SlideMeta> slides = deck.listSlides();
+    const GlobalClickerStatus gc = clicker ? clicker->getStatus() : GlobalClickerStatus{};
 
     json arr = json::array();
     for (const auto& s : slides) {
@@ -43,6 +45,12 @@ json buildStateJson(const SlideDeck& deck) {
         {"sourceLabel", snap.sourceLabel},
         {"port", snap.serverPort},
         {"offlinePdfJs", embedded::kPdfJsSize > 0 && embedded::kPdfWorkerSize > 0},
+        {"globalClicker", {
+            {"enabled", gc.enabled},
+            {"active", gc.active},
+            {"permissionRequired", gc.permissionRequired},
+            {"message", gc.message}
+        }},
         {"slides", std::move(arr)}
     };
 }
@@ -50,18 +58,19 @@ json buildStateJson(const SlideDeck& deck) {
 } // namespace
 
 struct HttpServer::Impl {
-    explicit Impl(std::shared_ptr<SlideDeck> d)
-        : deck(std::move(d)) {}
+    Impl(std::shared_ptr<SlideDeck> d, std::shared_ptr<GlobalClicker> c)
+        : deck(std::move(d)), clicker(std::move(c)) {}
 
     std::shared_ptr<SlideDeck> deck;
+    std::shared_ptr<GlobalClicker> clicker;
     httplib::Server server;
     std::thread worker;
     std::atomic<int> boundPort{0};
     std::atomic<bool> running{false};
 
     void registerRoutes() {
-        // Allow larger slide PNG/JPEG payloads (up to 32 MB per slide)
-        server.set_payload_max_length(32 * 1024 * 1024);
+        // Allow large slide images and heavy PowerPoint .pptx uploads (up to 150 MB)
+        server.set_payload_max_length(150 * 1024 * 1024);
 
         server.Get("/", [](const httplib::Request&, httplib::Response& res) {
             res.set_content(reinterpret_cast<const char*>(embedded::kIndexHtml),
@@ -95,16 +104,16 @@ struct HttpServer::Impl {
 
         server.Get("/api/state", [this](const httplib::Request&, httplib::Response& res) {
             res.set_header("Cache-Control", "no-store");
-            res.set_content(buildStateJson(*deck).dump(), "application/json; charset=utf-8");
+            res.set_content(buildStateJson(*deck, clicker.get()).dump(), "application/json; charset=utf-8");
         });
 
-        server.Get(R"(/api/slide/(\d+))", [this](const httplib::Request& req, httplib::Response& res) {
+        server.Get(R"re(/api/slide/(\d+))re", [this](const httplib::Request& req, httplib::Response& res) {
             uint64_t id = 0;
             try {
                 id = std::stoull(req.matches[1].str());
             } catch (...) {
                 res.status = 400;
-                res.set_content(R"({"ok":false,"error":"Invalid slide id"})", "application/json");
+                res.set_content(R"json({"ok":false,"error":"Invalid slide id"})json", "application/json");
                 return;
             }
 
@@ -112,7 +121,7 @@ struct HttpServer::Impl {
             std::string mime;
             if (!deck->getEncodedSlideById(id, bytes, mime)) {
                 res.status = 404;
-                res.set_content(R"({"ok":false,"error":"Slide not found"})", "application/json");
+                res.set_content(R"json({"ok":false,"error":"Slide not found"})json", "application/json");
                 return;
             }
 
@@ -123,7 +132,7 @@ struct HttpServer::Impl {
         server.Post("/api/slides/upload", [this](const httplib::Request& req, httplib::Response& res) {
             if (req.body.empty()) {
                 res.status = 400;
-                res.set_content(R"({"ok":false,"error":"Empty image body"})", "application/json");
+                res.set_content(R"json({"ok":false,"error":"Empty image body"})json", "application/json");
                 return;
             }
 
@@ -154,9 +163,38 @@ struct HttpServer::Impl {
             res.set_content(out.dump(), "application/json; charset=utf-8");
         });
 
+        server.Post("/api/slides/import-pptx", [](const httplib::Request& req, httplib::Response& res) {
+            if (req.body.empty()) {
+                res.status = 400;
+                res.set_content(R"json({"ok":false,"error":"Arquivo PPTX vazio"})json", "application/json; charset=utf-8");
+                return;
+            }
+
+            const std::string filename = req.has_param("name") ? req.get_param_value("name") : "presentation.pptx";
+            const PptxConversionResult conv = convertPptxBytesToPdf(
+                reinterpret_cast<const uint8_t*>(req.body.data()),
+                req.body.size(),
+                filename);
+
+            if (!conv.ok || conv.pdfBytes.empty()) {
+                res.status = 422;
+                json out = {
+                    {"ok", false},
+                    {"error", conv.error.empty() ? "Falha ao converter PPTX para PDF" : conv.error}
+                };
+                res.set_content(out.dump(), "application/json; charset=utf-8");
+                return;
+            }
+
+            res.set_header("X-Converter-Method", conv.method);
+            res.set_content(reinterpret_cast<const char*>(conv.pdfBytes.data()),
+                            conv.pdfBytes.size(),
+                            "application/pdf");
+        });
+
         server.Post("/api/slides/clear", [this](const httplib::Request&, httplib::Response& res) {
             deck->clear();
-            res.set_content(buildStateJson(*deck).dump(), "application/json; charset=utf-8");
+            res.set_content(buildStateJson(*deck, clicker.get()).dump(), "application/json; charset=utf-8");
         });
 
         server.Post("/api/slides/load-folder", [this](const httplib::Request& req, httplib::Response& res) {
@@ -171,7 +209,7 @@ struct HttpServer::Impl {
                     res.set_content(out.dump(), "application/json; charset=utf-8");
                     return;
                 }
-                res.set_content(buildStateJson(*deck).dump(), "application/json; charset=utf-8");
+                res.set_content(buildStateJson(*deck, clicker.get()).dump(), "application/json; charset=utf-8");
             } catch (const std::exception& e) {
                 res.status = 400;
                 json out = {{"ok", false}, {"error", e.what()}};
@@ -185,7 +223,7 @@ struct HttpServer::Impl {
                 const int fromIdx = body.at("from").get<int>();
                 const int toIdx = body.at("to").get<int>();
                 deck->moveSlide(fromIdx, toIdx);
-                res.set_content(buildStateJson(*deck).dump(), "application/json; charset=utf-8");
+                res.set_content(buildStateJson(*deck, clicker.get()).dump(), "application/json; charset=utf-8");
             } catch (const std::exception& e) {
                 res.status = 400;
                 json out = {{"ok", false}, {"error", e.what()}};
@@ -193,14 +231,14 @@ struct HttpServer::Impl {
             }
         });
 
-        server.Delete(R"(/api/slide/(\d+))", [this](const httplib::Request& req, httplib::Response& res) {
+        server.Delete(R"re(/api/slide/(\d+))re", [this](const httplib::Request& req, httplib::Response& res) {
             try {
                 const uint64_t id = std::stoull(req.matches[1].str());
                 deck->removeSlideById(id);
-                res.set_content(buildStateJson(*deck).dump(), "application/json; charset=utf-8");
+                res.set_content(buildStateJson(*deck, clicker.get()).dump(), "application/json; charset=utf-8");
             } catch (...) {
                 res.status = 400;
-                res.set_content(R"({"ok":false,"error":"Invalid slide id"})", "application/json");
+                res.set_content(R"json({"ok":false,"error":"Invalid slide id"})json", "application/json");
             }
         });
 
@@ -220,11 +258,16 @@ struct HttpServer::Impl {
                         deck->goToIndex(body["index"].get<int>());
                     } else if (action == "toggleBlackout") {
                         deck->toggleBlackout();
+                    } else if (action == "toggleGlobalClicker" && clicker) {
+                        clicker->setEnabled(!clicker->isEnabled());
                     }
                 }
 
                 if (body.contains("blackout") && body["blackout"].is_boolean()) {
                     deck->setBlackout(body["blackout"].get<bool>());
+                }
+                if (body.contains("globalClicker") && body["globalClicker"].is_boolean() && clicker) {
+                    clicker->setEnabled(body["globalClicker"].get<bool>());
                 }
                 if (body.contains("transitionType") && body["transitionType"].is_number_integer()) {
                     const int t = body["transitionType"].get<int>();
@@ -242,7 +285,7 @@ struct HttpServer::Impl {
                     }
                 }
 
-                res.set_content(buildStateJson(*deck).dump(), "application/json; charset=utf-8");
+                res.set_content(buildStateJson(*deck, clicker.get()).dump(), "application/json; charset=utf-8");
             } catch (const std::exception& e) {
                 res.status = 400;
                 json out = {{"ok", false}, {"error", e.what()}};
@@ -252,8 +295,9 @@ struct HttpServer::Impl {
     }
 };
 
-HttpServer::HttpServer(std::shared_ptr<SlideDeck> deck)
-    : impl_(std::make_unique<Impl>(std::move(deck))) {}
+HttpServer::HttpServer(std::shared_ptr<SlideDeck> deck,
+                       std::shared_ptr<GlobalClicker> clicker)
+    : impl_(std::make_unique<Impl>(std::move(deck), std::move(clicker))) {}
 
 HttpServer::~HttpServer() {
     stop();

@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(ResolumeSlides
-    VERSION 1.0.0
-    DESCRIPTION "Cross-platform PDF & Image Slide Presenter FFGL 2.1 Plugin for Resolume"
+    VERSION 1.1.0
+    DESCRIPTION "Cross-platform PPTX, PDF & Image Slide Presenter FFGL 2.1 Plugin for Resolume"
     LANGUAGES CXX
 )
 
@@ -110,6 +110,10 @@ set(PLUGIN_SOURCES
     src/SlideDeck.cpp
     src/PlatformUtils.h
     src/PlatformUtils.cpp
+    src/PptxConverter.h
+    src/PptxConverter.cpp
+    src/GlobalClicker.h
+    src/GlobalClicker.cpp
     src/HttpServer.h
     src/HttpServer.cpp
     src/ResolumeSlidesPlugin.h
@@ -157,6 +161,7 @@ if(WIN32)
         opengl32
         ws2_32
         shell32
+        user32
     )
     target_compile_definitions(ResolumeSlides PRIVATE
         _WIN32_WINNT=0x0A00
@@ -172,9 +177,11 @@ if(WIN32)
 elseif(APPLE)
     find_library(OPENGL_FRAMEWORK OpenGL REQUIRED)
     find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+    find_library(APPLICATIONSERVICES_FRAMEWORK ApplicationServices REQUIRED)
     target_link_libraries(ResolumeSlides PRIVATE
         "${OPENGL_FRAMEWORK}"
         "${COREFOUNDATION_FRAMEWORK}"
+        "${APPLICATIONSERVICES_FRAMEWORK}"
     )
     target_compile_definitions(ResolumeSlides PRIVATE GL_SILENCE_DEPRECATION)
     # Explicitly ensure FFGL entry points remain exported in the Mach-O bundle

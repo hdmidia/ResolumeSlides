@@ -98,6 +98,9 @@
     .btn.primary:hover { background: #4f46e5; }
     .btn.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
     .btn.danger.active { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn.clicker { border-color: rgba(34, 211, 238, 0.4); color: #a5f3fc; }
+    .btn.clicker.active { background: var(--live); border-color: var(--live); color: #032217; }
+    .btn.clicker.warn { border-color: var(--warn); color: #fde68a; }
 
     .stage-row {
       display: grid;
@@ -404,6 +407,9 @@
         <span id="counterPill" class="pill">0 / 0</span>
         <span id="blackoutPill" class="pill blackout" style="display:none">BLACKOUT</span>
       </div>
+      <button id="btnGlobalClicker" class="btn clicker" title="Captura teclas do passador (PageDown/→, PageUp/←, B/.) mesmo fora do navegador">
+        Passador Global: OFF
+      </button>
       <span class="pill" title="Atalhos de teclado e passador de slides">Teclas: ← → / Espaço / PageUp / PageDown / B</span>
     </header>
 
@@ -478,17 +484,17 @@
     <section class="deck-section">
       <div id="dropzone" class="dropzone">
         <div class="dropzone-info">
-          <b>Arraste arquivos PDF ou Imagens (PNG, JPG, WebP)</b> para cá — ou clique para escolher.
+          <b>Arraste arquivos PowerPoint (.pptx), PDF ou Imagens (PNG, JPG, WebP)</b> para cá — ou clique para escolher.
         </div>
         <div class="dropzone-actions">
-          <select id="selPdfWidth" style="width:auto" title="Resolução de renderização de PDF">
-            <option value="1280">PDF: 1280px (HD)</option>
-            <option value="1920" selected>PDF: 1920px (Full HD)</option>
-            <option value="2560">PDF: 2560px (QHD)</option>
+          <select id="selPdfWidth" style="width:auto" title="Resolução de renderização de PPTX/PDF">
+            <option value="1280">Qualidade: 1280px (HD)</option>
+            <option value="1920" selected>Qualidade: 1920px (Full HD)</option>
+            <option value="2560">Qualidade: 2560px (QHD)</option>
           </select>
-          <button class="btn primary" id="btnPickFiles">+ Adicionar PDF / Imagens</button>
+          <button class="btn primary" id="btnPickFiles">+ Adicionar PPTX / PDF / Imagens</button>
           <button class="btn danger" id="btnClear">Limpar Tudo</button>
-          <input id="fileInput" type="file" accept=".pdf,image/*" multiple hidden>
+          <input id="fileInput" type="file" accept=".pptx,.ppt,.ppsx,.odp,.pdf,image/*" multiple hidden>
         </div>
       </div>
 
@@ -513,7 +519,8 @@
       transitionDuration: 0.45,
       scaleMode: 0,
       slides: [],
-      offlinePdfJs: false
+      offlinePdfJs: false,
+      globalClicker: { enabled: false, active: false, permissionRequired: false, message: "Desativado" }
     };
 
     let pdfjsLib = null;
@@ -521,12 +528,12 @@
     let lastGridSignature = "";
     let toastTimer = null;
 
-    function showToast(msg) {
+    function showToast(msg, durationMs = 2800) {
       const el = $("toast");
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      toastTimer = setTimeout(() => el.classList.remove("show"), durationMs);
     }
 
     async function ensurePdfJs() {
@@ -596,6 +603,13 @@
       }
 
       $("pdfModeBadge").textContent = state.offlinePdfJs ? "PDF.js Offline" : "PDF.js Online";
+
+      const gc = state.globalClicker || { enabled: false, active: false, permissionRequired: false, message: "" };
+      const gcBtn = $("btnGlobalClicker");
+      gcBtn.classList.toggle("active", Boolean(gc.active));
+      gcBtn.classList.toggle("warn", Boolean(gc.permissionRequired));
+      gcBtn.textContent = gc.active ? "Passador Global: ATIVO" : "Passador Global: OFF";
+      gcBtn.title = gc.message || "Captura teclas do passador mesmo com outra janela em foco";
 
       // Update Live preview
       const liveSlide = cur >= 0 && cur < total ? state.slides[cur] : null;
@@ -718,12 +732,10 @@
       return { blob, mime: "image/png" };
     }
 
-    async function importPdfFile(file, onProgress) {
+    async function importPdfBytes(arrayBuffer, baseName, onProgress) {
       const lib = await ensurePdfJs();
-      const data = await file.arrayBuffer();
-      const pdf = await lib.getDocument({ data }).promise;
+      const pdf = await lib.getDocument({ data: arrayBuffer }).promise;
       const targetWidth = Number($("selPdfWidth").value) || 1920;
-      const baseName = file.name.replace(/\.pdf$/i, "");
 
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d", { alpha: false });
@@ -748,6 +760,37 @@
       return pdf.numPages;
     }
 
+    async function importPdfFile(file, onProgress) {
+      const data = await file.arrayBuffer();
+      const baseName = file.name.replace(/\.pdf$/i, "");
+      return importPdfBytes(data, baseName, onProgress);
+    }
+
+    async function importPptxFile(file, onProgress) {
+      onProgress(0.08);
+      const qs = new URLSearchParams({ name: file.name });
+      const res = await fetch(`/api/slides/import-pptx?${qs.toString()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file
+      });
+
+      if (!res.ok) {
+        let msg = `Falha ao converter ${file.name}`;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.error) msg = errJson.error;
+        } catch (_) {}
+        throw new Error(msg);
+      }
+
+      const method = res.headers.get("X-Converter-Method") || "conversor";
+      showToast(`PowerPoint convertido (${method}). Renderizando slides...`);
+      const pdfBytes = await res.arrayBuffer();
+      const baseName = file.name.replace(/\.(pptx?|ppsx?|odp)$/i, "");
+      return importPdfBytes(pdfBytes, baseName, (p) => onProgress(0.15 + p * 0.85));
+    }
+
     async function handleFiles(fileList) {
       const files = Array.from(fileList || []);
       if (!files.length || isImporting) return;
@@ -766,7 +809,15 @@
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
           const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-          if (isPdf) {
+          const isPptx = /\.(pptx?|ppsx?|odp)$/i.test(file.name);
+          if (isPptx) {
+            showToast(`Convertendo PowerPoint: ${file.name}...`, 15000);
+            const pages = await importPptxFile(file, (p) => {
+              const overall = ((i + p) / files.length) * 100;
+              fill.style.width = `${Math.max(5, Math.round(overall))}%`;
+            });
+            addedCount += pages;
+          } else if (isPdf) {
             showToast(`Renderizando PDF: ${file.name}...`);
             const pages = await importPdfFile(file, (p) => {
               const overall = ((i + p) / files.length) * 100;
@@ -784,7 +835,7 @@
         showToast(`${addedCount} slide(s) adicionado(s) com sucesso!`);
       } catch (err) {
         console.error(err);
-        showToast(`Erro ao importar: ${err.message}`);
+        showToast(`Erro ao importar: ${err.message}`, 7000);
       } finally {
         isImporting = false;
         setTimeout(() => {
@@ -799,6 +850,17 @@
     $("btnNext").addEventListener("click", () => apiControl({ action: "next" }));
     $("btnFirst").addEventListener("click", () => apiControl({ action: "first" }));
     $("btnBlackout").addEventListener("click", () => apiControl({ action: "toggleBlackout" }));
+    $("btnGlobalClicker").addEventListener("click", async () => {
+      await apiControl({ action: "toggleGlobalClicker" });
+      const gc = state.globalClicker || {};
+      if (gc.permissionRequired && gc.message) {
+        showToast(gc.message, 7500);
+      } else if (gc.active) {
+        showToast("Captura Global ATIVADA (PageDown/→, PageUp/←, B/.)", 3500);
+      } else {
+        showToast("Captura Global DESATIVADA.");
+      }
+    });
 
     $("selTransition").addEventListener("change", (e) => {
       apiControl({ transitionType: Number(e.target.value) });
@@ -863,21 +925,26 @@
       }
     });
 
-    // Keyboard & USB Clicker navigation
+    // Keyboard & USB Clicker navigation (skip keys already handled by OS Global Clicker to prevent double-trigger)
     window.addEventListener("keydown", (e) => {
       if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") {
         return;
       }
-      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+      const globalActive = Boolean(state.globalClicker && state.globalClicker.active);
+
+      if (e.key === " ") {
         e.preventDefault();
         apiControl({ action: "next" });
-      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
-        e.preventDefault();
-        apiControl({ action: "prev" });
       } else if (e.key === "Home") {
         e.preventDefault();
         apiControl({ action: "first" });
-      } else if (e.key === "b" || e.key === "B" || e.key === ".") {
+      } else if (!globalActive && (e.key === "ArrowRight" || e.key === "PageDown")) {
+        e.preventDefault();
+        apiControl({ action: "next" });
+      } else if (!globalActive && (e.key === "ArrowLeft" || e.key === "PageUp")) {
+        e.preventDefault();
+        apiControl({ action: "prev" });
+      } else if (!globalActive && (e.key === "b" || e.key === "B" || e.key === ".")) {
         e.preventDefault();
         apiControl({ action: "toggleBlackout" });
       }
