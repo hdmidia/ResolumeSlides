@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Resolume Slides — Celular</title>
+  <style>
+    :root {
+      --bg: #0b0c12;
+      --card: #151824;
+      --card-2: #1e2233;
+      --line: #2c3148;
+      --ink: #f1f3fa;
+      --dim: #8f97b5;
+      --accent: #6366f1;
+      --cyan: #22d3ee;
+      --live: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    [hidden] { display: none !important; }
+
+    /* PIN Screen */
+    .pin-screen {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      width: min(380px, 100%);
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .pin-screen h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #818cf8, #22d3ee);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .pin-screen p {
+      margin: 0;
+      color: var(--dim);
+      font-size: 14px;
+    }
+
+    .pin-input {
+      width: 100%;
+      font: inherit;
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 0.38em;
+      text-align: center;
+      padding: 14px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+    }
+
+    .pin-err {
+      color: #fca5a5;
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 18px;
+    }
+
+    /* Main Mobile App */
+    .remote {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: none;
+    }
+
+    .logo {
+      font-size: 14px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #818cf8, #22d3ee);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-right: auto;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      color: var(--dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge.ok { color: var(--live); border-color: rgba(16, 185, 129, 0.4); }
+    .badge.err { color: var(--danger); border-color: rgba(239, 68, 68, 0.4); }
+
+    .tab-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex: none;
+    }
+
+    .tab-select {
+      flex: 1;
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .previews {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 8px;
+      flex: none;
+    }
+
+    .pbox {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #040508;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .pbox.live-box { border-color: rgba(16, 185, 129, 0.65); }
+
+    .pbox img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .pbox .tag {
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+    }
+
+    .pbox.live-box .tag { background: var(--live); color: #032217; }
+
+    .pbox.is-blackout::after {
+      content: "BLACKOUT";
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(11, 12, 18, 0.82);
+      color: #fecaca;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      font-size: 15px;
+    }
+
+    .pbox .empty {
+      color: var(--dim);
+      font-size: 12px;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .main-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 10px;
+      flex: none;
+    }
+
+    .sub-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex: none;
+    }
+
+    button {
+      font: inherit;
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.06s ease, background 0.12s ease;
+    }
+
+    button:active { transform: scale(0.96); }
+
+    .btn-big {
+      min-height: 68px;
+      font-size: 18px;
+    }
+
+    .btn-next {
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      border: 0;
+      color: #fff;
+    }
+
+    .btn-sub {
+      min-height: 46px;
+      font-size: 14px;
+    }
+
+    .btn-blackout {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .btn-blackout.active {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    .btn-login {
+      background: linear-gradient(135deg, #6366f1, #06b6d4);
+      border: 0;
+      color: #fff;
+      padding: 15px;
+      font-size: 17px;
+    }
+
+    .grid-title {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dim);
+      flex: none;
+      padding: 2px 2px 0;
+    }
+
+    .grid {
+      flex: 1 1 0;
+      min-height: 90px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      align-content: start;
+      padding-bottom: 6px;
+    }
+
+    .mini {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #05060a;
+      border: 2px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .mini.active {
+      border-color: var(--live);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3);
+    }
+
+    .mini img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .mini b {
+      position: absolute;
+      left: 4px;
+      top: 3px;
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.78);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .mini.active::after {
+      content: "NO AR";
+      position: absolute;
+      right: 4px;
+      top: 3px;
+      font-size: 9px;
+      font-weight: 900;
+      background: var(--live);
+      color: #032217;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="pinScreen" class="pin-screen">
+    <h1>RESOLUME SLIDES</h1>
+    <p>Digite o PIN exibido no painel do computador para controlar os slides.</p>
+    <input id="pinInput" class="pin-input" type="tel" inputmode="numeric" maxlength="6" placeholder="0000" autocomplete="off">
+    <div id="pinErr" class="pin-err"></div>
+    <button id="btnLogin" class="btn-login">Conectar</button>
+  </div>
+
+  <div id="remoteApp" class="remote" hidden>
+    <div class="topbar">
+      <span class="logo">RESOLUME SLIDES</span>
+      <span id="counterBadge" class="badge">0 / 0</span>
+      <span id="clockBadge" class="badge">--:--</span>
+      <span id="statusBadge" class="badge ok">ON</span>
+    </div>
+
+    <div class="tab-row">
+      <select id="selTab" class="tab-select" aria-label="Apresentacao ativa"></select>
+      <button id="btnLogout" class="btn-sub" style="padding:0 12px;min-height:38px;font-size:12px">Sair</button>
+    </div>
+
+    <div class="previews">
+      <div id="liveBox" class="pbox live-box">
+        <span class="tag">NO AR</span>
+        <div class="empty">Sem slides</div>
+      </div>
+      <div id="nextBox" class="pbox">
+        <span class="tag">PRÓXIMO</span>
+        <div class="empty">Fim</div>
+      </div>
+    </div>
+
+    <div class="main-controls">
+      <button id="btnPrev" class="btn-big">← ANTERIOR</button>
+      <button id="btnNext" class="btn-big btn-next">PRÓXIMO →</button>
+    </div>
+
+    <div class="sub-controls">
+      <button id="btnFirst" class="btn-sub">⏮ Início</button>
+      <button id="btnBlackout" class="btn-sub btn-blackout">BLACKOUT</button>
+    </div>
+
+    <div class="grid-title">
+      <span>Todos os Slides</span>
+      <span id="slideTitle">—</span>
+    </div>
+
+    <div id="slidesGrid" class="grid"></div>
+  </div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+
+    let pin = sessionStorage.getItem("rslides_pin") || "";
+    let state = null;
+    let lastGridSig = "";
+    let lastTabsSig = "";
+    let pollTimer = null;
+
+    function buzz(ms = 14) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(ms); } catch (_) {}
+      }
+    }
+
+    function updateClock() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      $("clockBadge").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    function showPinScreen(msg = "") {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      $("remoteApp").hidden = true;
+      $("pinScreen").hidden = false;
+      $("pinErr").textContent = msg;
+      $("pinInput").focus();
+    }
+
+    function showRemoteScreen() {
+      $("pinScreen").hidden = true;
+      $("remoteApp").hidden = false;
+      if (!pollTimer) {
+        pollTimer = setInterval(fetchState, 400);
+      }
+    }
+
+    async function verifyPin(candidate) {
+      $("pinErr").textContent = "";
+      try {
+        const res = await fetch("/api/mobile/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin: candidate })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          pin = candidate;
+          sessionStorage.setItem("rslides_pin", pin);
+          showRemoteScreen();
+          await fetchState();
+        } else {
+          showPinScreen(data.error || "PIN incorreto");
+        }
+      } catch (_) {
+        showPinScreen("Sem conexão com o computador.");
+      }
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = Object.assign({}, options.headers || {}, { "X-Pin": pin });
+      const res = await fetch(url, Object.assign({}, options, { headers }));
+      if (res.status === 401) {
+        sessionStorage.removeItem("rslides_pin");
+        showPinScreen("PIN alterado ou inválido. Digite novamente.");
+        return null;
+      }
+      if (res.status === 403) {
+        showPinScreen("Controle pelo celular foi desativado no computador.");
+        return null;
+      }
+      return res;
+    }
+
+    async function sendControl(payload) {
+      buzz(14);
+      const res = await apiFetch("/api/control", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (res && res.ok) {
+        applyState(await res.json());
+      }
+    }
+
+    async function fetchState() {
+      try {
+        const res = await apiFetch("/api/state", { cache: "no-store" });
+        if (!res) return;
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        $("statusBadge").textContent = "ON";
+        $("statusBadge").className = "badge ok";
+        applyState(await res.json());
+      } catch (_) {
+        $("statusBadge").textContent = "OFF";
+        $("statusBadge").className = "badge err";
+      }
+    }
+
+    function slideUrl(id) {
+      return `/api/slide/${id}?pin=${encodeURIComponent(pin)}`;
+    }
+
+    function updatePreview(boxEl, tagLabel, slide, emptyText) {
+      if (!slide) {
+        if (boxEl.dataset.sid !== "") {
+          boxEl.dataset.sid = "";
+          boxEl.innerHTML = `<span class="tag">${tagLabel}</span><div class="empty">${emptyText}</div>`;
+        }
+        return;
+      }
+      if (boxEl.dataset.sid !== String(slide.id)) {
+        boxEl.dataset.sid = String(slide.id);
+        boxEl.innerHTML = `<span class="tag">${tagLabel}</span><img src="${slideUrl(slide.id)}" alt="">`;
+      }
+    }
+
+    function applyState(next) {
+      state = next;
+      const cur = state.currentIndex;
+      const total = state.totalSlides;
+
+      $("counterBadge").textContent = total > 0 ? `${cur + 1} / ${total}` : "0 / 0";
+      $("liveBox").classList.toggle("is-blackout", Boolean(state.blackout));
+      $("btnBlackout").classList.toggle("active", Boolean(state.blackout));
+
+      const liveSlide = cur >= 0 && cur < total ? state.slides[cur] : null;
+      const nextSlide = cur >= 0 && cur + 1 < total ? state.slides[cur + 1] : null;
+
+      $("slideTitle").textContent = liveSlide ? liveSlide.name : "—";
+      updatePreview($("liveBox"), "NO AR", liveSlide, "Sem slides");
+      updatePreview($("nextBox"), "PRÓXIMO", nextSlide, "Fim");
+
+      const tabs = state.tabs || [];
+      const tabsSig = `${state.activeTabId}|` + tabs.map((t) => `${t.id}:${t.name}:${t.slideCount}`).join(",");
+      if (tabsSig !== lastTabsSig) {
+        lastTabsSig = tabsSig;
+        const sel = $("selTab");
+        sel.innerHTML = "";
+        tabs.forEach((t) => {
+          const opt = document.createElement("option");
+          opt.value = String(t.id);
+          opt.textContent = `${t.name} (${t.slideCount})`;
+          if (t.id === state.activeTabId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      const gridSig = `${state.activeTabId}|${cur}|` + state.slides.map((s) => s.id).join(",");
+      if (gridSig !== lastGridSig) {
+        lastGridSig = gridSig;
+        renderGrid();
+      }
+    }
+
+    function renderGrid() {
+      const grid = $("slidesGrid");
+      grid.innerHTML = "";
+      state.slides.forEach((s, idx) => {
+        const el = document.createElement("div");
+        el.className = "mini" + (idx === state.currentIndex ? " active" : "");
+        el.innerHTML = `<img src="${slideUrl(s.id)}" loading="lazy" alt=""><b>${idx + 1}</b>`;
+        el.addEventListener("click", () => sendControl({ action: "goto", index: idx }));
+        grid.appendChild(el);
+      });
+    }
+
+    $("btnLogin").addEventListener("click", () => verifyPin($("pinInput").value.trim()));
+    $("pinInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") verifyPin($("pinInput").value.trim());
+    });
+
+    $("btnLogout").addEventListener("click", () => {
+      sessionStorage.removeItem("rslides_pin");
+      pin = "";
+      $("pinInput").value = "";
+      showPinScreen("");
+    });
+
+    $("selTab").addEventListener("change", async (e) => {
+      const id = Number(e.target.value);
+      const res = await apiFetch("/api/tabs/select", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id })
+      });
+      if (res && res.ok) applyState(await res.json());
+    });
+
+    $("btnPrev").addEventListener("click", () => sendControl({ action: "prev" }));
+    $("btnNext").addEventListener("click", () => sendControl({ action: "next" }));
+    $("btnFirst").addEventListener("click", () => sendControl({ action: "first" }));
+    $("btnBlackout").addEventListener("click", () => sendControl({ action: "toggleBlackout" }));
+
+    // Auto-connect if PIN was saved in sessionStorage (or if opened on localhost)
+    if (pin) {
+      verifyPin(pin);
+    } else {
+      fetch("/api/mobile/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: "" })
+      }).then(async (res) => {
+        if (res.ok) {
+          showRemoteScreen();
+          fetchState();
+        } else {
+          showPinScreen("");
+        }
+      }).catch(() => showPinScreen(""));
+    }
+  </script>
+</body>
+</html>

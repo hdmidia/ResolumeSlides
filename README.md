@@ -9,11 +9,16 @@ Plugin **Source FFGL 2.1+** multiplataforma (Windows `.dll` e macOS `.bundle` Un
 - **PDF offline no painel web:** renderização de páginas PDF via **PDF.js embutido no próprio plugin** (funciona em shows mesmo sem internet) + suporte a PNG, JPG, WebP e BMP.
 - **Captura Global do Passador (ON/OFF):** botão no painel web e parâmetro **`Global Clicker`** no Resolume para o passador USB (`PageDown/→`, `PageUp/←`, `B/.`) funcionar mesmo quando o painel web não está em foco. *(No macOS, autorize o Resolume em `Ajustes do Sistema → Privacidade e Segurança → Monitoramento de Entrada / Acessibilidade`.)*
 - **Carregamento direto por pasta:** também aceita colar o caminho de uma pasta local de imagens direto no parâmetro `Folder Path` do Resolume.
+- **Controle Remoto pelo Celular (`/celular` + QR Code offline + PIN):** clique em **📱 Celular** no painel para exibir o QR Code (100% offline) e o PIN de 4 dígitos; conecte qualquer celular/iPad na mesma rede Wi-Fi para controlar slides, abas e Blackout.
+- **Várias Apresentações em Abas (Palestrantes):** crie abas separadas (*Palestrante 1*, *Palestrante 2*, *Patrocinadores*) e alterne entre elas em 1 clique.
+- **Restauração Automática:** abas, slides, posição atual, transições e PIN são salvos automaticamente em cache local (`%LOCALAPPDATA%\ResolumeSlides` no Windows e `~/Library/Application Support/ResolumeSlides` no macOS) e restaurados ao reabrir o Resolume.
 - **Transições suaves na GPU:**
   - `Cut` (corte seco)
   - `Crossfade`
   - `Slide Left` / `Slide Right`
   - `Zoom Fade`
+  - `Dip to Black`
+  - `Push Up` / `Push Down`
 - **Enquadramento:** `Fit (Letterbox)`, `Fill (Crop)` e `Stretch`.
 - **Blackout suave:** botão mapeável por MIDI/OSC/Teclado no Resolume ou tecla `B` no painel web.
 - **Suporte a passador de slides (clicker USB):** `→`, `←`, `PageDown`, `PageUp`, `Espaço`, `Home` e `B`.

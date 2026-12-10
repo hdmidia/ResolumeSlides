@@ -33,7 +33,7 @@ static CFFGLPluginInfo PluginInfo(
     2,                                                   // FFGL API major version
     1,                                                   // FFGL API minor version
     1,                                                   // Plugin major version
-    1,                                                   // Plugin minor version
+    2,                                                   // Plugin minor version
     FF_SOURCE,                                           // Plugin type: Source
     "Cross-platform PPTX, PDF & Image Slide Presenter",  // Description
     "ResolumeSlides - Windows & macOS FFGL 2.1 Source"   // About
@@ -139,7 +139,7 @@ void main()
             ? sampleSlide(uTexCurr, uHasCurr, uAspectCurr, uvCurr)
             : vec4(0.0);
         col = cPrev + cCurr;
-    } else {
+    } else if (uTransType == 4) {
         // Zoom Fade
         float prevScale = 1.0 - 0.08 * ease;
         float currScale = 1.08 - 0.08 * ease;
@@ -148,6 +148,39 @@ void main()
         vec4 cPrev = sampleSlide(uTexPrev, uHasPrev, uAspectPrev, uvPrev);
         vec4 cCurr = sampleSlide(uTexCurr, uHasCurr, uAspectCurr, uvCurr);
         col = mix(cPrev, cCurr, ease);
+    } else if (uTransType == 5) {
+        // Dip to Black
+        if (t < 0.5) {
+            float k = 1.0 - smoothstep(0.0, 0.5, t);
+            vec4 cPrev = sampleSlide(uTexPrev, uHasPrev, uAspectPrev, vTexCoord);
+            col = vec4(cPrev.rgb * k, cPrev.a * k);
+        } else {
+            float k = smoothstep(0.5, 1.0, t);
+            vec4 cCurr = sampleSlide(uTexCurr, uHasCurr, uAspectCurr, vTexCoord);
+            col = vec4(cCurr.rgb * k, cCurr.a * k);
+        }
+    } else if (uTransType == 6) {
+        // Push Up (new enters from bottom, old leaves through top)
+        vec2 uvPrev = vTexCoord - vec2(0.0, ease);
+        vec2 uvCurr = vTexCoord + vec2(0.0, 1.0 - ease);
+        vec4 cPrev = (uvPrev.y >= 0.0 && uvPrev.y <= 1.0)
+            ? sampleSlide(uTexPrev, uHasPrev, uAspectPrev, uvPrev)
+            : vec4(0.0);
+        vec4 cCurr = (uvCurr.y >= 0.0 && uvCurr.y <= 1.0)
+            ? sampleSlide(uTexCurr, uHasCurr, uAspectCurr, uvCurr)
+            : vec4(0.0);
+        col = cPrev + cCurr;
+    } else {
+        // Push Down (new enters from top, old leaves through bottom)
+        vec2 uvPrev = vTexCoord + vec2(0.0, ease);
+        vec2 uvCurr = vTexCoord - vec2(0.0, 1.0 - ease);
+        vec4 cPrev = (uvPrev.y >= 0.0 && uvPrev.y <= 1.0)
+            ? sampleSlide(uTexPrev, uHasPrev, uAspectPrev, uvPrev)
+            : vec4(0.0);
+        vec4 cCurr = (uvCurr.y >= 0.0 && uvCurr.y <= 1.0)
+            ? sampleSlide(uTexCurr, uHasCurr, uAspectCurr, uvCurr)
+            : vec4(0.0);
+        col = cPrev + cCurr;
     }
 
     float vis = clamp(uVisibility, 0.0, 1.0);
@@ -188,12 +221,15 @@ ResolumeSlidesPlugin::ResolumeSlidesPlugin()
     SetParamInfof(PT_FIRST_SLIDE, "First Slide", FF_TYPE_EVENT);
     SetParamInfof(PT_BLACKOUT, "Blackout", FF_TYPE_BOOLEAN);
 
-    SetOptionParamInfo(PT_TRANSITION, "Transition", 5, 1.0f);
+    SetOptionParamInfo(PT_TRANSITION, "Transition", 8, 1.0f);
     SetParamElementInfo(PT_TRANSITION, 0, "Cut", 0.0f);
     SetParamElementInfo(PT_TRANSITION, 1, "Crossfade", 1.0f);
     SetParamElementInfo(PT_TRANSITION, 2, "Slide Left", 2.0f);
     SetParamElementInfo(PT_TRANSITION, 3, "Slide Right", 3.0f);
     SetParamElementInfo(PT_TRANSITION, 4, "Zoom Fade", 4.0f);
+    SetParamElementInfo(PT_TRANSITION, 5, "Dip to Black", 5.0f);
+    SetParamElementInfo(PT_TRANSITION, 6, "Push Up", 6.0f);
+    SetParamElementInfo(PT_TRANSITION, 7, "Push Down", 7.0f);
 
     SetParamInfof(PT_TRANSITION_TIME, "Transition Time", FF_TYPE_STANDARD);
 
@@ -247,6 +283,12 @@ FFResult ResolumeSlidesPlugin::InitGL(const FFGLViewportStruct* vp) {
     glGenTextures(1, &texCurr_);
     glGenTextures(1, &texPrev_);
     texEmpty_ = createEmptyTexture();
+
+    // Enable automatic disk persistence & restore last session for live instances (never prototype)
+    deck_->enablePersistence(true);
+    if (deck_->loadSessionFromDisk()) {
+        FFGLLog::LogToHost("ResolumeSlides: Restored previous presentation session from local cache");
+    }
 
     uploadedCurrId_ = 0;
     uploadedPrevId_ = 0;
@@ -392,6 +434,8 @@ void ResolumeSlidesPlugin::freeTextures() {
 
 FFResult ResolumeSlidesPlugin::DeInitGL() {
     isGLInitialized_ = false;
+    deck_->saveSessionToDisk();
+    deck_->enablePersistence(false);
     if (globalClicker_) {
         globalClicker_->setEnabled(false);
     }
@@ -461,7 +505,7 @@ FFResult ResolumeSlidesPlugin::SetFloatParameter(unsigned int index, float value
         deck_->setBlackout(value >= 0.5f);
         return FF_SUCCESS;
     case PT_TRANSITION: {
-        const int idx = std::max(0, std::min(4, static_cast<int>(std::lround(value))));
+        const int idx = std::max(0, std::min(7, static_cast<int>(std::lround(value))));
         deck_->setTransitionType(static_cast<TransitionType>(idx));
         return FF_SUCCESS;
     }

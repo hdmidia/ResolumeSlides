@@ -30,18 +30,18 @@
 
     .app {
       display: grid;
-      grid-template-rows: auto auto 1fr;
+      grid-template-rows: auto auto auto 1fr;
       height: 100vh;
-      gap: 12px;
-      padding: 14px 18px;
+      gap: 10px;
+      padding: 12px 16px;
     }
 
     header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
+      gap: 10px;
+      padding: 10px 14px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -50,13 +50,14 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       margin-right: auto;
+      flex-wrap: wrap;
     }
 
     .brand h1 {
       margin: 0;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: 0.02em;
       background: linear-gradient(90deg, #818cf8, #22d3ee);
@@ -85,7 +86,7 @@
       background: var(--panel-2);
       color: var(--text);
       border-radius: 9px;
-      padding: 9px 14px;
+      padding: 8px 13px;
       font: inherit;
       font-size: 13px;
       font-weight: 700;
@@ -102,10 +103,67 @@
     .btn.clicker.active { background: var(--live); border-color: var(--live); color: #032217; }
     .btn.clicker.warn { border-color: var(--warn); color: #fde68a; }
 
+    /* Tabs bar */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .tab-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: none;
+    }
+
+    .tab-chip:hover { color: var(--text); border-color: #4b5275; }
+    .tab-chip.active {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .tab-count {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--muted);
+    }
+    .tab-chip.active .tab-count { color: #c7d2fe; }
+
+    .tab-act {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      opacity: 0.65;
+      cursor: pointer;
+      padding: 0 3px;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .tab-act:hover { opacity: 1; }
+    .tab-act.del:hover { color: var(--danger); }
+
     .stage-row {
       display: grid;
       grid-template-columns: minmax(280px, 1.3fr) minmax(200px, 0.85fr) minmax(260px, 1fr);
-      gap: 12px;
+      gap: 10px;
     }
 
     @media (max-width: 980px) {
@@ -179,7 +237,7 @@
     }
 
     .transport .btn {
-      padding: 12px 8px;
+      padding: 11px 8px;
       font-size: 13px;
     }
 
@@ -239,7 +297,7 @@
     .dropzone {
       border: 2px dashed var(--border);
       border-radius: 10px;
-      padding: 14px;
+      padding: 12px 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -379,6 +437,74 @@
     .mini-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
     .mini-btn.del:hover { color: var(--danger); }
 
+    /* Mobile QR Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 7, 11, 0.78);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      width: min(440px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-head h2 { margin: 0; font-size: 17px; }
+
+    .qr-wrap {
+      display: grid;
+      place-items: center;
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      align-self: center;
+    }
+
+    .pin-display {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .pin-code {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      color: var(--accent-2);
+    }
+
+    .url-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      word-break: break-all;
+      color: #c7d2fe;
+    }
+
     .toast {
       position: fixed;
       right: 18px;
@@ -394,6 +520,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
+      z-index: 60;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -407,11 +534,15 @@
         <span id="counterPill" class="pill">0 / 0</span>
         <span id="blackoutPill" class="pill blackout" style="display:none">BLACKOUT</span>
       </div>
+      <button id="btnMobileModal" class="btn" title="Abrir QR Code e PIN para controlar pelo celular na mesma rede Wi-Fi">
+        📱 Celular (PIN: ----)
+      </button>
       <button id="btnGlobalClicker" class="btn clicker" title="Captura teclas do passador (PageDown/→, PageUp/←, B/.) mesmo fora do navegador">
         Passador Global: OFF
       </button>
-      <span class="pill" title="Atalhos de teclado e passador de slides">Teclas: ← → / Espaço / PageUp / PageDown / B</span>
     </header>
+
+    <nav class="tabs-bar" id="tabsBar" aria-label="Apresentacoes / Palestrantes"></nav>
 
     <section class="stage-row">
       <div class="card">
@@ -420,7 +551,7 @@
           <span id="liveName">—</span>
         </div>
         <div id="liveBox" class="preview-box">
-          <div class="placeholder">Arraste um PDF ou imagens abaixo para começar</div>
+          <div class="placeholder">Arraste um PPTX, PDF ou imagens abaixo para começar</div>
         </div>
         <div class="transport">
           <button class="btn" id="btnPrev">← Anterior</button>
@@ -454,6 +585,9 @@
               <option value="2">Slide Esquerda</option>
               <option value="3">Slide Direita</option>
               <option value="4">Zoom Fade</option>
+              <option value="5">Dip to Black</option>
+              <option value="6">Push Up</option>
+              <option value="7">Push Down</option>
             </select>
           </div>
           <div class="field">
@@ -484,7 +618,7 @@
     <section class="deck-section">
       <div id="dropzone" class="dropzone">
         <div class="dropzone-info">
-          <b>Arraste arquivos PowerPoint (.pptx), PDF ou Imagens (PNG, JPG, WebP)</b> para cá — ou clique para escolher.
+          <b>Arraste arquivos PowerPoint (.pptx), PDF ou Imagens (PNG, JPG, WebP)</b> para a aba atual — ou clique para escolher.
         </div>
         <div class="dropzone-actions">
           <select id="selPdfWidth" style="width:auto" title="Resolução de renderização de PPTX/PDF">
@@ -493,7 +627,7 @@
             <option value="2560">Qualidade: 2560px (QHD)</option>
           </select>
           <button class="btn primary" id="btnPickFiles">+ Adicionar PPTX / PDF / Imagens</button>
-          <button class="btn danger" id="btnClear">Limpar Tudo</button>
+          <button class="btn danger" id="btnClear">Limpar Aba</button>
           <input id="fileInput" type="file" accept=".pptx,.ppt,.ppsx,.odp,.pdf,image/*" multiple hidden>
         </div>
       </div>
@@ -506,12 +640,276 @@
     </section>
   </div>
 
+  <!-- Mobile Remote QR Modal -->
+  <div id="mobileModalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>📱 Controle pelo Celular (Wi-Fi)</h2>
+        <button class="btn" id="btnCloseMobileModal">Fechar</button>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <span style="font-size:13px;color:var(--muted)">Acesso remoto pela rede local</span>
+        <button id="btnToggleMobile" class="btn clicker active">Ativado</button>
+      </div>
+
+      <div class="field" id="ipSelectorWrap" style="display:none">
+        <label for="selLanUrl">Rede / IP do Computador</label>
+        <select id="selLanUrl"></select>
+      </div>
+
+      <div class="qr-wrap">
+        <canvas id="qrCanvas" width="210" height="210"></canvas>
+      </div>
+
+      <div class="url-box" id="mobileUrlText">Detectando IP da rede local...</div>
+
+      <div class="pin-display">
+        <div>
+          <div style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase">PIN de Acesso</div>
+          <div class="pin-code" id="mobilePinCode">----</div>
+        </div>
+        <button class="btn" id="btnRegenPin">Gerar Novo PIN</button>
+      </div>
+
+      <div style="font-size:12px;color:var(--muted);line-height:1.4">
+        Conecte o celular na <b>mesma rede Wi-Fi</b> deste computador, aponte a câmera para o QR Code acima e digite o PIN.
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script type="module">
     const $ = (id) => document.getElementById(id);
 
+    // =========================================================================
+    // Minimal 100% Offline ISO/IEC 18004 QR Code Encoder (Byte Mode, ECC L, V1-V6)
+    // =========================================================================
+    const QR_TABLES = [
+      null,
+      { size: 21, totalCodewords: 26, dataCodewords: 19, ecPerBlock: 7, blocks: 1, align: [] },
+      { size: 25, totalCodewords: 44, dataCodewords: 34, ecPerBlock: 10, blocks: 1, align: [6, 18] },
+      { size: 29, totalCodewords: 70, dataCodewords: 55, ecPerBlock: 15, blocks: 1, align: [6, 22] },
+      { size: 33, totalCodewords: 100, dataCodewords: 80, ecPerBlock: 20, blocks: 1, align: [6, 26] },
+      { size: 37, totalCodewords: 134, dataCodewords: 108, ecPerBlock: 26, blocks: 1, align: [6, 30] },
+      { size: 41, totalCodewords: 172, dataCodewords: 136, ecPerBlock: 18, blocks: 2, align: [6, 34] }
+    ];
+
+    const GF_EXP = new Uint8Array(512);
+    const GF_LOG = new Uint8Array(256);
+    (() => {
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        GF_EXP[i] = x;
+        GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+    })();
+
+    function gfMul(a, b) {
+      if (a === 0 || b === 0) return 0;
+      return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+    }
+
+    function rsGeneratorPoly(degree) {
+      let poly = [1];
+      for (let i = 0; i < degree; i++) {
+        const next = new Array(poly.length + 1).fill(0);
+        const factor = GF_EXP[i];
+        for (let j = 0; j < poly.length; j++) {
+          next[j] ^= poly[j];
+          next[j + 1] ^= gfMul(poly[j], factor);
+        }
+        poly = next;
+      }
+      return poly;
+    }
+
+    function rsComputeRemainder(data, ecLen) {
+      const gen = rsGeneratorPoly(ecLen);
+      const rem = new Uint8Array(ecLen);
+      for (const b of data) {
+        const factor = b ^ rem[0];
+        rem.copyWithin(0, 1);
+        rem[ecLen - 1] = 0;
+        for (let i = 0; i < ecLen; i++) {
+          rem[i] ^= gfMul(gen[i + 1], factor);
+        }
+      }
+      return rem;
+    }
+
+    function encodeQrMatrix(text) {
+      const bytes = new TextEncoder().encode(text);
+      let ver = 1;
+      while (ver < QR_TABLES.length && bytes.length + 3 > QR_TABLES[ver].dataCodewords) ver++;
+      if (ver >= QR_TABLES.length) return null;
+
+      const cfg = QR_TABLES[ver];
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+      };
+
+      // Mode: Byte (0100), Length (8 bits for V1-V9)
+      pushBits(0b0100, 4);
+      pushBits(bytes.length, 8);
+      for (const b of bytes) pushBits(b, 8);
+
+      const maxBits = cfg.dataCodewords * 8;
+      pushBits(0, Math.min(4, maxBits - bits.length));
+      while (bits.length % 8 !== 0) bits.push(0);
+
+      const dataCws = new Uint8Array(cfg.dataCodewords);
+      for (let i = 0; i < bits.length / 8; i++) {
+        let v = 0;
+        for (let b = 0; b < 8; b++) v = (v << 1) | bits[i * 8 + b];
+        dataCws[i] = v;
+      }
+      const padBytes = [0xec, 0x11];
+      for (let i = bits.length / 8, p = 0; i < cfg.dataCodewords; i++, p ^= 1) {
+        dataCws[i] = padBytes[p];
+      }
+
+      // Split into blocks & interleave (handles 1 or 2 equal blocks for V1-V6 ECC L)
+      const blockDataLen = cfg.dataCodewords / cfg.blocks;
+      const dBlocks = [];
+      const eBlocks = [];
+      for (let b = 0; b < cfg.blocks; b++) {
+        const slice = dataCws.slice(b * blockDataLen, (b + 1) * blockDataLen);
+        dBlocks.push(slice);
+        eBlocks.push(rsComputeRemainder(slice, cfg.ecPerBlock));
+      }
+
+      const finalCws = [];
+      for (let i = 0; i < blockDataLen; i++) {
+        for (let b = 0; b < cfg.blocks; b++) finalCws.push(dBlocks[b][i]);
+      }
+      for (let i = 0; i < cfg.ecPerBlock; i++) {
+        for (let b = 0; b < cfg.blocks; b++) finalCws.push(eBlocks[b][i]);
+      }
+
+      const N = cfg.size;
+      const mat = Array.from({ length: N }, () => new Int8Array(N).fill(-1));
+      const func = Array.from({ length: N }, () => new Uint8Array(N));
+
+      const setFunc = (r, c, dark) => {
+        if (r >= 0 && r < N && c >= 0 && c < N) {
+          mat[r][c] = dark ? 1 : 0;
+          func[r][c] = 1;
+        }
+      };
+
+      // Finder patterns + separators
+      const drawFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const inside = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+            const dark = inside && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+            setFunc(r0 + r, c0 + c, dark);
+          }
+        }
+      };
+      drawFinder(0, 0);
+      drawFinder(0, N - 7);
+      drawFinder(N - 7, 0);
+
+      // Alignment patterns
+      for (const r of cfg.align) {
+        for (const c of cfg.align) {
+          if (func[r][c]) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+              setFunc(r + dr, c + dc, dark);
+            }
+          }
+        }
+      }
+
+      // Timing patterns
+      for (let i = 8; i < N - 8; i++) {
+        setFunc(6, i, i % 2 === 0);
+        setFunc(i, 6, i % 2 === 0);
+      }
+
+      // Dark module & reserve format info areas
+      setFunc(N - 8, 8, true);
+      for (let i = 0; i <= 8; i++) {
+        if (!func[8][i]) setFunc(8, i, false);
+        if (!func[i][8]) setFunc(i, 8, false);
+      }
+      for (let i = N - 8; i < N; i++) {
+        if (!func[8][i]) setFunc(8, i, false);
+        if (!func[i][8]) setFunc(i, 8, false);
+      }
+
+      // Place data bits in zig-zag order + apply mask 0: (r + c) % 2 === 0
+      const allBits = [];
+      for (const cw of finalCws) {
+        for (let b = 7; b >= 0; b--) allBits.push((cw >>> b) & 1);
+      }
+      let bitIdx = 0;
+      let upward = true;
+      for (let right = N - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (let i = 0; i < N; i++) {
+          const r = upward ? (N - 1 - i) : i;
+          for (let dx = 0; dx < 2; dx++) {
+            const c = right - dx;
+            if (func[r][c]) continue;
+            const bit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+            mat[r][c] = bit ^ (((r + c) % 2 === 0) ? 1 : 0);
+          }
+        }
+        upward = !upward;
+      }
+
+      // Write Format Info for ECC Level L (01) + Mask 0 (000) -> 0b01000 -> BCH+XOR = 0x77C4
+      const fmt = 0x77c4;
+      const fmtBit = (i) => (fmt >>> i) & 1;
+      for (let i = 0; i <= 5; i++) mat[8][i] = fmtBit(14 - i);
+      mat[8][7] = fmtBit(8);
+      mat[8][8] = fmtBit(7);
+      mat[7][8] = fmtBit(6);
+      for (let i = 0; i <= 5; i++) mat[5 - i][8] = fmtBit(5 - i);
+
+      for (let i = 0; i < 8; i++) mat[8][N - 1 - i] = fmtBit(i);
+      for (let i = 0; i < 7; i++) mat[N - 1 - i][8] = fmtBit(14 - i);
+
+      return mat;
+    }
+
+    function drawQrToCanvas(canvas, text) {
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const mat = encodeQrMatrix(text);
+      if (!mat) return;
+      const N = mat.length;
+      const quiet = 3;
+      const total = N + quiet * 2;
+      const scale = Math.floor(canvas.width / total);
+      const offset = Math.floor((canvas.width - scale * total) / 2);
+      ctx.fillStyle = "#000000";
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (mat[r][c] === 1) {
+            ctx.fillRect(offset + (c + quiet) * scale, offset + (r + quiet) * scale, scale, scale);
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // Application State & UI
+    // =========================================================================
     let state = {
+      activeTabId: 1,
+      activeTabName: "Apresentacao 1",
       currentIndex: -1,
       totalSlides: 0,
       blackout: false,
@@ -519,13 +917,19 @@
       transitionDuration: 0.45,
       scaleMode: 0,
       slides: [],
+      tabs: [],
       offlinePdfJs: false,
-      globalClicker: { enabled: false, active: false, permissionRequired: false, message: "Desativado" }
+      restoredFromDisk: false,
+      globalClicker: { enabled: false, active: false, permissionRequired: false, message: "Desativado" },
+      mobile: { enabled: true, pin: "----", lanIps: [], urls: [] }
     };
 
     let pdfjsLib = null;
     let isImporting = false;
     let lastGridSignature = "";
+    let lastTabsSignature = "";
+    let lastQrUrl = "";
+    let restoredToastShown = false;
     let toastTimer = null;
 
     function showToast(msg, durationMs = 2800) {
@@ -538,7 +942,6 @@
 
     async function ensurePdfJs() {
       if (pdfjsLib) return pdfjsLib;
-      // 1. Try offline PDF.js embedded inside the plugin binary first
       try {
         const mod = await import("/vendor/pdf.min.mjs");
         mod.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
@@ -546,7 +949,6 @@
         $("pdfModeBadge").textContent = "PDF.js Offline";
         return pdfjsLib;
       } catch (_) {
-        // 2. Fallback to CDN only if built without bundled PDF.js
         const cdnVersion = "4.4.168";
         const mod = await import(`https://cdn.jsdelivr.net/npm/pdfjs-dist@${cdnVersion}/build/pdf.min.mjs`);
         mod.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${cdnVersion}/build/pdf.worker.min.mjs`;
@@ -556,15 +958,21 @@
       }
     }
 
-    async function apiControl(payload) {
-      const res = await fetch("/api/control", {
+    async function apiPost(url, payload = {}) {
+      const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
       if (res.ok) {
         applyState(await res.json());
+        return true;
       }
+      return false;
+    }
+
+    async function apiControl(payload) {
+      return apiPost("/api/control", payload);
     }
 
     async function fetchState() {
@@ -585,6 +993,11 @@
       state = next;
       const cur = state.currentIndex;
       const total = state.totalSlides;
+
+      if (state.restoredFromDisk && !restoredToastShown) {
+        restoredToastShown = true;
+        showToast("Última apresentação restaurada automaticamente!", 3200);
+      }
 
       $("counterPill").textContent = total > 0 ? `${cur + 1} / ${total}` : "0 / 0";
       $("blackoutPill").style.display = state.blackout ? "inline-flex" : "none";
@@ -611,19 +1024,116 @@
       gcBtn.textContent = gc.active ? "Passador Global: ATIVO" : "Passador Global: OFF";
       gcBtn.title = gc.message || "Captura teclas do passador mesmo com outra janela em foco";
 
-      // Update Live preview
+      const mob = state.mobile || { enabled: true, pin: "----", urls: [] };
+      $("btnMobileModal").textContent = mob.enabled
+        ? `📱 Celular (PIN: ${mob.pin || "----"})`
+        : "📱 Celular (OFF)";
+      $("mobilePinCode").textContent = mob.pin || "----";
+      $("btnToggleMobile").classList.toggle("active", Boolean(mob.enabled));
+      $("btnToggleMobile").textContent = mob.enabled ? "Ativado" : "Desativado";
+      updateMobileQr(mob);
+
       const liveSlide = cur >= 0 && cur < total ? state.slides[cur] : null;
       const nextSlide = cur >= 0 && cur + 1 < total ? state.slides[cur + 1] : null;
 
-      updatePreview($("liveBox"), $("liveName"), liveSlide, "Arraste um PDF ou imagens abaixo para começar");
+      updatePreview($("liveBox"), $("liveName"), liveSlide, "Arraste um PPTX, PDF ou imagens abaixo para começar");
       updatePreview($("nextBox"), $("nextName"), nextSlide, "Fim da apresentação");
 
-      // Re-render slide grid only if list or active index changed
-      const sig = `${cur}|` + state.slides.map((s) => `${s.id}:${s.name}`).join(",");
+      const tabs = state.tabs || [];
+      const tabSig = `${state.activeTabId}|` + tabs.map((t) => `${t.id}:${t.name}:${t.slideCount}`).join(",");
+      if (tabSig !== lastTabsSignature) {
+        lastTabsSignature = tabSig;
+        renderTabs();
+      }
+
+      const sig = `${state.activeTabId}|${cur}|` + state.slides.map((s) => `${s.id}:${s.name}`).join(",");
       if (sig !== lastGridSignature) {
         lastGridSignature = sig;
         renderGrid();
       }
+    }
+
+    function updateMobileQr(mob) {
+      const urls = (mob && mob.urls && mob.urls.length)
+        ? mob.urls
+        : [`http://127.0.0.1:${state.port || 9876}/celular`];
+
+      const sel = $("selLanUrl");
+      const wrap = $("ipSelectorWrap");
+      wrap.style.display = urls.length > 1 ? "flex" : "none";
+
+      const currentSelected = sel.value;
+      if (sel.options.length !== urls.length || !urls.includes(currentSelected)) {
+        sel.innerHTML = "";
+        urls.forEach((u) => {
+          const opt = document.createElement("option");
+          opt.value = u;
+          opt.textContent = u;
+          sel.appendChild(opt);
+        });
+      }
+
+      const activeUrl = sel.value || urls[0];
+      $("mobileUrlText").textContent = activeUrl;
+      if (activeUrl !== lastQrUrl) {
+        lastQrUrl = activeUrl;
+        drawQrToCanvas($("qrCanvas"), activeUrl);
+      }
+    }
+
+    function renderTabs() {
+      const bar = $("tabsBar");
+      bar.innerHTML = "";
+      (state.tabs || []).forEach((t) => {
+        const chip = document.createElement("div");
+        chip.className = "tab-chip" + (t.id === state.activeTabId ? " active" : "");
+        chip.innerHTML = `
+          <span class="tab-label">${escapeHtml(t.name)}</span>
+          <span class="tab-count">${t.slideCount}</span>
+          <button class="tab-act edit" title="Renomear aba">✎</button>
+          <button class="tab-act del" title="Fechar aba">✕</button>
+        `;
+
+        chip.addEventListener("click", (e) => {
+          if (e.target.closest(".tab-act")) return;
+          apiPost("/api/tabs/select", { id: t.id });
+        });
+
+        chip.addEventListener("dblclick", (e) => {
+          if (e.target.closest(".tab-act")) return;
+          const novo = prompt("Nome da apresentação / palestrante:", t.name);
+          if (novo && novo.trim()) apiPost("/api/tabs/rename", { id: t.id, name: novo.trim() });
+        });
+
+        chip.querySelector(".edit").addEventListener("click", (e) => {
+          e.stopPropagation();
+          const novo = prompt("Nome da apresentação / palestrante:", t.name);
+          if (novo && novo.trim()) apiPost("/api/tabs/rename", { id: t.id, name: novo.trim() });
+        });
+
+        chip.querySelector(".del").addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (confirm(`Remover a aba "${t.name}" e seus ${t.slideCount} slides?`)) {
+            apiPost("/api/tabs/delete", { id: t.id });
+          }
+        });
+
+        bar.appendChild(chip);
+      });
+
+      const addBtn = document.createElement("button");
+      addBtn.className = "btn";
+      addBtn.style.padding = "6px 11px";
+      addBtn.style.whiteSpace = "nowrap";
+      addBtn.textContent = "+ Nova Aba";
+      addBtn.addEventListener("click", () => {
+        const defaultName = `Palestrante ${(state.tabs || []).length + 1}`;
+        const nome = prompt("Nome da nova apresentação / palestrante:", defaultName);
+        if (nome !== null) {
+          apiPost("/api/tabs/create", { name: nome.trim() || defaultName });
+        }
+      });
+      bar.appendChild(addBtn);
     }
 
     function updatePreview(boxEl, labelEl, slide, emptyMsg) {
@@ -683,12 +1193,7 @@
           const from = Number(e.dataTransfer.getData("text/plain"));
           const to = idx;
           if (!Number.isNaN(from) && from !== to) {
-            const res = await fetch("/api/slides/move", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ from, to })
-            });
-            if (res.ok) applyState(await res.json());
+            apiPost("/api/slides/move", { from, to });
           }
         });
 
@@ -720,7 +1225,6 @@
       if (t === "image/png" || t === "image/jpeg" || t === "image/bmp") {
         return { blob: file, mime: t };
       }
-      // Convert WebP / SVG / AVIF / GIF to PNG via Canvas so stb_image always decodes it
       const bitmap = await createImageBitmap(file);
       const canvas = document.createElement("canvas");
       canvas.width = bitmap.width;
@@ -795,7 +1299,6 @@
       const files = Array.from(fileList || []);
       if (!files.length || isImporting) return;
 
-      // Sort filenames naturally
       files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
 
       isImporting = true;
@@ -850,6 +1353,7 @@
     $("btnNext").addEventListener("click", () => apiControl({ action: "next" }));
     $("btnFirst").addEventListener("click", () => apiControl({ action: "first" }));
     $("btnBlackout").addEventListener("click", () => apiControl({ action: "toggleBlackout" }));
+
     $("btnGlobalClicker").addEventListener("click", async () => {
       await apiControl({ action: "toggleGlobalClicker" });
       const gc = state.globalClicker || {};
@@ -860,6 +1364,35 @@
       } else {
         showToast("Captura Global DESATIVADA.");
       }
+    });
+
+    // Mobile modal controls
+    $("btnMobileModal").addEventListener("click", () => {
+      lastQrUrl = "";
+      updateMobileQr(state.mobile || {});
+      $("mobileModalBackdrop").classList.add("open");
+    });
+    $("btnCloseMobileModal").addEventListener("click", () => {
+      $("mobileModalBackdrop").classList.remove("open");
+    });
+    $("mobileModalBackdrop").addEventListener("click", (e) => {
+      if (e.target === $("mobileModalBackdrop")) {
+        $("mobileModalBackdrop").classList.remove("open");
+      }
+    });
+    $("selLanUrl").addEventListener("change", () => {
+      const url = $("selLanUrl").value;
+      $("mobileUrlText").textContent = url;
+      lastQrUrl = url;
+      drawQrToCanvas($("qrCanvas"), url);
+    });
+    $("btnToggleMobile").addEventListener("click", () => {
+      const next = !(state.mobile && state.mobile.enabled);
+      apiPost("/api/mobile/config", { enabled: next });
+    });
+    $("btnRegenPin").addEventListener("click", () => {
+      apiPost("/api/mobile/config", { regeneratePin: true });
+      showToast("Novo PIN gerado!");
     });
 
     $("selTransition").addEventListener("change", (e) => {
@@ -902,7 +1435,7 @@
       const res = await fetch("/api/slides/clear", { method: "POST" });
       if (res.ok) {
         applyState(await res.json());
-        showToast("Apresentação limpa.");
+        showToast("Slides da aba atual limpos.");
       }
     });
 
@@ -925,7 +1458,6 @@
       }
     });
 
-    // Keyboard & USB Clicker navigation (skip keys already handled by OS Global Clicker to prevent double-trigger)
     window.addEventListener("keydown", (e) => {
       if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") {
         return;

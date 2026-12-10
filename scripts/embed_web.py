@@ -36,10 +36,12 @@ def main() -> None:
     out_source.parent.mkdir(parents=True, exist_ok=True)
 
     index_path = web_dir / "index.html"
+    celular_path = web_dir / "celular.html"
     pdf_js_path = web_dir / "vendor" / "pdf.min.mjs"
     pdf_worker_path = web_dir / "vendor" / "pdf.worker.min.mjs"
 
     index_bytes = index_path.read_bytes()
+    celular_bytes = celular_path.read_bytes()
     pdf_js_bytes = pdf_js_path.read_bytes() if pdf_js_path.is_file() else b""
     pdf_worker_bytes = pdf_worker_path.read_bytes() if pdf_worker_path.is_file() else b""
 
@@ -52,6 +54,9 @@ def main() -> None:
         "",
         "extern const unsigned char kIndexHtml[];",
         "extern const size_t kIndexHtmlSize;",
+        "",
+        "extern const unsigned char kCelularHtml[];",
+        "extern const size_t kCelularHtmlSize;",
         "",
         "extern const unsigned char kPdfJs[];",
         "extern const size_t kPdfJsSize;",
@@ -70,6 +75,7 @@ def main() -> None:
         "namespace rslides::embedded {",
         "",
         format_byte_array_def("kIndexHtml", index_bytes),
+        format_byte_array_def("kCelularHtml", celular_bytes),
         format_byte_array_def("kPdfJs", pdf_js_bytes),
         format_byte_array_def("kPdfWorker", pdf_worker_bytes),
         "} // namespace rslides::embedded",
@@ -80,7 +86,8 @@ def main() -> None:
     out_source.write_text(source, encoding="utf-8")
     print(
         f"Embedded web assets -> {out_header} + {out_source} "
-        f"(index={len(index_bytes)} B, pdf.js={len(pdf_js_bytes)} B, worker={len(pdf_worker_bytes)} B)"
+        f"(index={len(index_bytes)} B, celular={len(celular_bytes)} B, "
+        f"pdf.js={len(pdf_js_bytes)} B, worker={len(pdf_worker_bytes)} B)"
     )
 
 

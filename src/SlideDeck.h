@@ -13,7 +13,10 @@ enum class TransitionType : int {
     Crossfade = 1,
     SlideLeft = 2,
     SlideRight = 3,
-    ZoomFade = 4
+    ZoomFade = 4,
+    DipToBlack = 5,
+    PushUp = 6,
+    PushDown = 7
 };
 
 enum class ScaleMode : int {
@@ -29,12 +32,24 @@ struct SlideItem {
     int height = 0;
     // Decoded RGBA8 pixels (flipped vertically for OpenGL bottom-left origin)
     std::vector<uint8_t> rgba;
-    // Original encoded PNG/JPEG bytes (for serving thumbnails in the web UI)
+    // Original encoded PNG/JPEG bytes (for serving thumbnails in the web UI & disk cache)
     std::vector<uint8_t> encodedBytes;
     std::string mimeType = "image/png";
+    // Filename under <AppDataDir>/media/ for session persistence
+    std::string cacheFile;
+};
+
+struct TabSummary {
+    uint64_t id = 0;
+    std::string name;
+    int slideCount = 0;
+    int currentIndex = -1;
+    bool active = false;
 };
 
 struct DeckStateSnapshot {
+    uint64_t activeTabId = 0;
+    std::string activeTabName;
     int currentIndex = -1;
     int totalSlides = 0;
     bool blackout = false;
@@ -43,6 +58,9 @@ struct DeckStateSnapshot {
     ScaleMode scaleMode = ScaleMode::Fit;
     std::string sourceLabel;
     int serverPort = 0;
+    bool mobileEnabled = true;
+    std::string mobilePin;
+    bool restoredFromDisk = false;
 };
 
 struct RenderFrameState {
@@ -65,14 +83,24 @@ struct SlideMeta {
 
 class SlideDeck {
 public:
-    SlideDeck() = default;
+    SlideDeck();
 
-    // Load all supported images from a local directory (or a single image file).
-    // Returns number of slides loaded, or -1 on error.
+    // Persistence (enable only for real GL instances, never the FFGL prototype)
+    void enablePersistence(bool enabled);
+    bool loadSessionFromDisk();
+    void saveSessionToDisk();
+
+    // Presentation Tabs (Speakers / Playlists)
+    uint64_t createTab(const std::string& name);
+    bool renameTab(uint64_t tabId, const std::string& newName);
+    bool selectTab(uint64_t tabId);
+    bool deleteTab(uint64_t tabId);
+    std::vector<TabSummary> listTabs() const;
+
+    // Load all supported images from a local directory (or a single image file) into active tab.
     int loadFromPath(const std::string& path, std::string* errorOut = nullptr);
 
-    // Add a slide from encoded image bytes (PNG/JPEG/BMP/etc.) decoded via stb_image.
-    // Returns new slide id (>0) on success, or 0 on decode failure.
+    // Add a slide from encoded image bytes (PNG/JPEG/BMP/etc.) into active tab.
     uint64_t addEncodedSlide(const std::string& name,
                              const uint8_t* data,
                              size_t size,
@@ -83,7 +111,7 @@ public:
     bool removeSlideById(uint64_t id);
     bool moveSlide(int fromIndex, int toIndex);
 
-    // Navigation
+    // Navigation (on active tab)
     bool goToIndex(int index);
     bool nextSlide();
     bool prevSlide();
@@ -106,6 +134,13 @@ public:
     void setServerPort(int port);
     int getServerPort() const;
 
+    // Mobile remote settings
+    void setMobileEnabled(bool enabled);
+    bool isMobileEnabled() const;
+    void setMobilePin(const std::string& pin);
+    std::string getMobilePin() const;
+    std::string regenerateMobilePin();
+
     // Queries for rendering and UI
     RenderFrameState getRenderFrameState() const;
     DeckStateSnapshot getStateSnapshot() const;
@@ -113,9 +148,26 @@ public:
     bool getEncodedSlideById(uint64_t id, std::vector<uint8_t>& outBytes, std::string& outMime) const;
 
 private:
+    struct PresentationTab {
+        uint64_t id = 1;
+        std::string name;
+        std::vector<std::shared_ptr<SlideItem>> slides;
+        int currentIndex = -1;
+        std::string sourceLabel;
+    };
+
+    PresentationTab& activeTabLocked();
+    const PresentationTab& activeTabLocked() const;
+    std::shared_ptr<const SlideItem> currentSlideLocked() const;
+    void persistMediaFileLocked(SlideItem& item) const;
+    void saveSessionUnlocked();
+    void pruneUnusedMediaFilesLocked() const;
+
     mutable std::mutex mutex_;
-    std::vector<std::shared_ptr<SlideItem>> slides_;
-    int currentIndex_ = -1;
+    std::vector<PresentationTab> tabs_;
+    size_t activeTabIndex_ = 0;
+    uint64_t nextTabId_ = 2;
+
     std::shared_ptr<const SlideItem> previousSlide_;
     uint64_t nextSlideId_ = 1;
     uint64_t transitionSequence_ = 0;
@@ -124,8 +176,12 @@ private:
     TransitionType transitionType_ = TransitionType::Crossfade;
     float transitionDuration_ = 0.45f;
     ScaleMode scaleMode_ = ScaleMode::Fit;
-    std::string sourceLabel_;
     int serverPort_ = 0;
+
+    bool mobileEnabled_ = true;
+    std::string mobilePin_;
+    bool persistenceEnabled_ = false;
+    bool restoredFromDisk_ = false;
 };
 
 } // namespace rslides

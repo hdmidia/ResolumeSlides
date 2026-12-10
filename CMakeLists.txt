@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(ResolumeSlides
-    VERSION 1.1.0
+    VERSION 1.2.0
     DESCRIPTION "Cross-platform PPTX, PDF & Image Slide Presenter FFGL 2.1 Plugin for Resolume"
     LANGUAGES CXX
 )
@@ -101,6 +101,7 @@ add_custom_command(
     DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/scripts/embed_web.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/index.html"
+        "${CMAKE_CURRENT_SOURCE_DIR}/web/celular.html"
     COMMENT "Embedding web control panel assets into EmbeddedWebAssets"
     VERBATIM
 )
@@ -160,6 +161,7 @@ if(WIN32)
         GLEW::GLEW
         opengl32
         ws2_32
+        iphlpapi
         shell32
         user32
     )
