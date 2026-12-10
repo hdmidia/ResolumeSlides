@@ -1,4 +1,4 @@
-name: Build Resolume Slides (Windows & macOS)
+name: Build Resolume Slides (macOS & Windows)
 
 on:
   push:
@@ -11,8 +11,53 @@ env:
   PDFJS_VERSION: "4.4.168"
 
 jobs:
+  build-macos:
+    name: macOS (Universal arm64 + x86_64 .bundle)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download offline PDF.js bundle
+        run: |
+          mkdir -p web/vendor
+          curl -fsSL "https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs" -o web/vendor/pdf.min.mjs
+          curl -fsSL "https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs" -o web/vendor/pdf.worker.min.mjs
+
+      - name: Configure CMake (macOS Universal)
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build Release
+        run: |
+          cmake --build build --config Release --parallel
+
+      - name: Ad-hoc sign .bundle (required for Apple Silicon)
+        run: |
+          codesign --force --deep --sign - build/ResolumeSlides.bundle
+          codesign --verify --verbose build/ResolumeSlides.bundle
+
+      - name: Verify Universal binary and plugMain export
+        run: |
+          lipo -info build/ResolumeSlides.bundle/Contents/MacOS/ResolumeSlides
+          nm -gU build/ResolumeSlides.bundle/Contents/MacOS/ResolumeSlides | grep plugMain
+
+      - name: Package macOS .bundle zip
+        run: |
+          mkdir -p dist/macos
+          ditto -c -k --keepParent build/ResolumeSlides.bundle dist/macos/ResolumeSlides-macOS-Universal.zip
+
+      - name: Upload macOS .bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ResolumeSlides-macOS-Universal
+          path: dist/macos/ResolumeSlides-macOS-Universal.zip
+
   build-windows:
     name: Windows (x64 .dll)
+    needs: build-macos
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -64,47 +109,3 @@ jobs:
         with:
           name: ResolumeSlides-Windows-x64
           path: dist/windows/ResolumeSlides.dll
-
-  build-macos:
-    name: macOS (Universal arm64 + x86_64 .bundle)
-    runs-on: macos-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download offline PDF.js bundle
-        run: |
-          mkdir -p web/vendor
-          curl -fsSL "https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs" -o web/vendor/pdf.min.mjs
-          curl -fsSL "https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs" -o web/vendor/pdf.worker.min.mjs
-
-      - name: Configure CMake (macOS Universal)
-        run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-
-      - name: Build Release
-        run: |
-          cmake --build build --config Release --parallel
-
-      - name: Ad-hoc sign .bundle (required for Apple Silicon)
-        run: |
-          codesign --force --deep --sign - build/ResolumeSlides.bundle
-          codesign --verify --verbose build/ResolumeSlides.bundle
-
-      - name: Verify Universal binary and plugMain export
-        run: |
-          lipo -info build/ResolumeSlides.bundle/Contents/MacOS/ResolumeSlides
-          nm -gU build/ResolumeSlides.bundle/Contents/MacOS/ResolumeSlides | grep plugMain
-
-      - name: Package macOS .bundle zip
-        run: |
-          mkdir -p dist/macos
-          ditto -c -k --keepParent build/ResolumeSlides.bundle dist/macos/ResolumeSlides-macOS-Universal.zip
-
-      - name: Upload macOS .bundle artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ResolumeSlides-macOS-Universal
-          path: dist/macos/ResolumeSlides-macOS-Universal.zip
